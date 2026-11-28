@@ -2,7 +2,16 @@
 
 Consumer-facing digest of upstream Strata deltas between two `strata-engine-git-hip` builds, filtered to what is actionable on **this system**: an Arch Linux x86_64 workstation with two AMD RDNA GPUs (gfx1030 + gfx1100), running strata-engine serving a Qwen3.8-Flash-Next MoE (MTP drafter, web chat/agent tooling over `strata serve`). The llama.cpp-suite digest lives in [../libggml-git-hip/CHANGELOG.md](../libggml-git-hip/CHANGELOG.md); complete per-source commit listings for all components (incl. Strata) in [../libggml-git-hip/full-changes.md](../libggml-git-hip/full-changes.md). "This system" means the deployment described above — no hostnames, no personal paths.
 
-Up to 2026-11-18 Strata shipped as the split package `strata-engine-git-ggml-hip` of `libggml-git-hip`; from v0.2.16 it is this standalone package (the engine links no ggml/llama.cpp at all).
+## How to regenerate this file (next iteration):
+
+Append a new "Window:" section; never rewrite older ones. Procedure:
+
+1. **Baseline pin**: the installed pkgver encodes Strata directly (`0.2.x.rN.gHASH` = tag + N commits + `HASH`); live pins from `strata --version` and `/usr/lib/strata/engine/BUILD.json`.
+2. **Fetch**: run `updpkgsums` in this package dir (refreshes the local Strata git mirror). VCS sum stays SKIP.
+3. **Range log**: `git -C Strata log --no-merges --date=short --pretty='%h %ad %an: %s' <old-tag-or-hash>..HEAD`. Save to `../scratch/chlog/`; append the complete listing to a "Strata" section in [../libggml-git-hip/full-changes.md](../libggml-git-hip/full-changes.md).
+4. **Filter** for this system: `hip|rocm|gfx|amd|kfd`, `serve|launch|engine|prefill|expert|quant|iq[0-9]|mtp|draft|cache|spill|nvme|vision|qwen3|deepseek`; drop `windows|strix|arc|sycl|metal|arm|neon|780m|integrated` noise. Read every surviving line fully — this component is the workload, not a dependency.
+5. **Prove**: after building, re-check `strata --version`, `ldd` on the engine (must stay ggml/llama-free), the `CLEAR_CACHE` strings, and any new CLI surface before writing "Verified".
+6. Record patch drift fixes in [PKG-CHANGELOG.md](PKG-CHANGELOG.md) (package history), consumer consequences here — keep the two roles separate.
 
 ## Window: 2026-11-14 → 2026-11-18 (`v0.2.13.1` → `v0.2.15`, built as split package)
 
@@ -32,7 +41,7 @@ Up to 2026-11-18 Strata shipped as the split package `strata-engine-git-ggml-hip
 | v0.2.15 (`c77572806`) | **v0.2.16+4** (`58ee32277`), Control/Terminal 0.2.16, engines 0.1.61–0.1.62, +609 commits (range, no-merges) |
 
 ### Breaking / adopt now
-
+- Up to 2026-11-18 Strata shipped as the split package `strata-engine-git-ggml-hip` of `libggml-git-hip`; from v0.2.16 it is this standalone package (the engine links no ggml/llama.cpp at all).
 - **Strata 0.2.16 layout move**: the top level is now `app/`, `engine/`, `terminal/`, `docs/`, `tools/` (commit `4058aa782`). Every path our PKGBUILD and patches reference has moved — this build carries the patch/packaging migration. A clone's first run renames old state into `terminal/`; `setup.py --update` now self-updates via git pull.
 - **Engine fully leaves llama.cpp** ("own-stack" steps 1–10): the MMQ build path and vendored ggml-cuda are removed, x86 CUDA/HIP builds link no ggml-base/ggml-cpu, quant format headers are Strata's own, docs state "the engine build does not fetch or use llama.cpp". The picture reader `strata-vision` runs without mtmd/llama/ggml (mtmd fallback and the "Picture reader" setting removed; our tower under `auto` on every GPU). Consequence: `strata-system-ggml.patch` deleted, package split out of `libggml-git-hip` into this directory.
 - **Conversation cache SSD tier** (#5697 P2): evicted parked conversations are written to disk as session files in the background, matched and read back; one budgeted folder per engine process (dead ones cleaned); a park that cannot fit is refused before anything is evicted, and the RAM gate stops evicting when memory does not come back. This is upstream's answer to our parked `strata-spill-plan.md` — conversation-level persistence, not raw KV bytes; `CLEAR_CACHE` stays ours.
@@ -76,13 +85,41 @@ Up to 2026-11-18 Strata shipped as the split package `strata-engine-git-ggml-hip
 - Built standalone at `0.2.21.1.r0.g2af30cc-1` for `gfx1030;gfx1100`: `strata --version` prints `strata version: 0.2.21.1 (2af30ccaa)`; `strata --expert-support 22,20,2560,640` prints `supported` (rc=0); `strata-hy4 --version` = `0.1.67`; `strata-inkling --version` = `0.1.67`; `strata-q36`, `strata-vision-hip` (859K), CPU `strata-vision` (496K), and CLI tools (`strata-gguf`, `strata-dequant`, `strata-plan`) all built and packaged.
 - `ldd` across all GPU and vision binaries confirms **zero `libggml`/`libllama` linkage and zero missing libs**; `strings` confirms `--conversation-spill-persist`, `CLEARED %zu`, and the new `CLEAR_CACHE: flushed %zu parked conversation%s` handler; `namcap PKGBUILD` passed with 0 warnings/errors and `namcap *.pkg.tar.zst` passed with 0 errors; `.SRCINFO` regenerated.
 
-## How to regenerate this file (next iteration):
+## Window: 2026-11-25 → 2026-11-28 (`v0.2.21.1` → `v0.2.23`)
 
-Append a new "Window:" section; never rewrite older ones. Procedure:
+| from (installed) | to (built, pending install) |
+|---|---|
+| v0.2.21.1 (`2af30ccaa`), Control 0.1.68, engines 0.1.67 | **v0.2.23** (`4560d0379`), Control/strata-inkling **0.1.70**, Qwen engine **0.1.69**, +271 commits (range, no-merges, across `v0.2.22`–`v0.2.23`) |
 
-1. **Baseline pin**: the installed pkgver encodes Strata directly (`0.2.x.rN.gHASH` = tag + N commits + `HASH`); live pins from `strata --version` and `/usr/lib/strata/engine/BUILD.json`.
-2. **Fetch**: run `updpkgsums` in this package dir (refreshes the local Strata git mirror). VCS sum stays SKIP.
-3. **Range log**: `git -C Strata log --no-merges --date=short --pretty='%h %ad %an: %s' <old-tag-or-hash>..HEAD`. Save to `../scratch/chlog/`; append the complete listing to a "Strata" section in [../libggml-git-hip/full-changes.md](../libggml-git-hip/full-changes.md).
-4. **Filter** for this system: `hip|rocm|gfx|amd|kfd`, `serve|launch|engine|prefill|expert|quant|iq[0-9]|mtp|draft|cache|spill|nvme|vision|qwen3|deepseek`; drop `windows|strix|arc|sycl|metal|arm|neon|780m|integrated` noise. Read every surviving line fully — this component is the workload, not a dependency.
-5. **Prove**: after building, re-check `strata --version`, `ldd` on the engine (must stay ggml/llama-free), the `CLEAR_CACHE` strings, and any new CLI surface before writing "Verified".
-6. Record patch drift fixes in [PKG-CHANGELOG.md](PKG-CHANGELOG.md) (package history), consumer consequences here — keep the two roles separate.
+### Breaking / adopt now
+
+- **Greedy-under-MTP is scoped to Qwen3.6 only (`#7070`)**: Flash-Next and Gyro take the model card's sampling when a client omits sampling parameters — narrows the `#6536` default. No effect on our serve path: `local-chat-strata.sh` pins `temperature/top_p/top_k` in the generated config; only raw clients omitting sampling change behavior.
+- **4-row dot kernels are the CPU-expert default from 2 tokens per expert call (`#7075`)** — was the opt-in `STRATA_DOT_X4=1`, which we kept OFF on this host (DRAM-bound regression, `#6552`). This is the one production-path change in the window: the engine default now applies to our decode. Benchmark Oracle A after install; if it regresses, pin `export STRATA_DOT_X4=0` in `local-chat-strata.sh`'s kernel-flags block + env template.
+- **Inkling sampling defaults**: an unnamed request gets the model-card sampling (temperature 1.0), not engine-greedy (`#7092`); a client's thinking budget is capped at its level's default, and coding clients' DEFAULT `budget_tokens: 31999` on `/v1/messages` thinks at most 8192 (`#7133`). Inkling-only; no Flash-Next effect.
+- **Conversation cache RAM gate can grow with host RAM** through the engine's own option (`#7044`) — inert for us: `LCHAT_STRATA_CONV_CACHE_MIB=16384` is pinned explicitly, and spill-then-clear `CLEAR_CACHE` + `LCHAT_STRATA_IDLE_CACHE_CLEAR=3600` stay the reclaim path.
+- **Layer-split lend reservation stays whole by default**; taking half on a fast drive claims ~9% decode back as opt-in (`STRATA_SPLIT_LEND_RESERVE`, `#7089`) — Round 7 benchmark candidate for our RAM/VRAM expert split, not adopted by default.
+- **.strata v1.1 gains a 16 KiB-aligned layout variant** (SQ-20 re-adjusted); the C++ artifact reader and Python tool readers take both layouts, existing 4 KiB files read unchanged (`382dd7d55`, `55cff4c93`).
+
+### Adopt on host (`.sh` + mypai parts)
+
+- `local-chat-strata.sh`: **no required change in this window.** Verified against current defaults: no `STRATA_DENSE_MMQ` (removed at 0.2.21.1), sampling pinned, conv-cache mib explicit, DFlash2 auto-discovery path (`<model-dir>/dflash2/*.pack`) untouched by the new Inkling-only sidecar rule, S3 hook's `SIGUSR1` contract unchanged. Only conditional addition: `STRATA_DOT_X4=0` gated on the Oracle A result (above).
+- `strata-launcher.py`: no change; `CLEAR_CACHE`/spill flow and keep-alive behavior improve upstream (`#7132`).
+- Docs updated with this window: `docs/inference/chat-strata.md` stale items fixed — `STRATA_DENSE_MMQ=1` and `STRATA_ROUTE_TAIL_SKIP=7` flag lines removed (not set in the `.sh`; dead since 0.2.16), `HSA_USERPTR_FOR_PAGED_MEM` contradiction resolved (=1, as in the `.sh`), legacy Tier-3 `--disk-spill`/slot-save/janitor narrative replaced by the persistent `--conversation-spill-persist` tier, pre-suspend flow documented as spill-then-clear via `SIGUSR1`, host RAM figures aligned to 117.76 GiB visible / DDR4-2666, PLE described as mlocked (`--ple-io ram`).
+- Not adopted: R9700 (gfx1201) default set, sm_120/RTX-50 tables, Metal/SYCL paths — no such cards here.
+
+### Features worth wiring in
+
+- **Inkling DFlash 2 on our cards**: drafter port for HIP RDNA2/RDNA3 wave32 (`60aedcda9`), loaded residency-first (never at the cost of moving experts off the card; `--draft on` forces it); reads the shipped pre-quantized mix sidecar `strata-dflash2-q1` (pinned HF copy `strata-engine/Inkling-2-Mini-DFlash2`, 551 MB, Apache statement of changes — MIT unchanged). The model file's embedded DSpark is no longer used on any backend; GPU backends are DFlash 2 only. Flash-Next MTP setup unaffected (Session 6's keep-MTP conclusion stands).
+- **RDNA2 (gfx1030) inkling prefill**: the 64×64 tiled fdot2 dense GEMM is default ON, bit-identical, +22% prefill (`STRATA_HIP_RDNA2_GEMM=0` rolls back); tiled grouped-MoE prefill kernels are opt-in `STRATA_HIP_RDNA2_MOE=1` (+3%, KL 0.0006). K/V stays FP16 on ≤12 GB cards (FP8 only when the post-load check says FP16 does not fit; `STRATA_HIP_KV_FP8_SMALL=1` restores the old default).
+- **Native GGUF expert decode for IQ2_XXS/IQ2_XS/IQ2_S/IQ3_S/IQ1_S/Q2_0 on RDNA2+RDNA3** (`e1ff7b5f9`); compact trunk + 256-token prefill chunk for GSQ-RCO GGUF files on ≤13 GB cards.
+- **`--turbo` / `--turbo-max` tail-skip presets** (`STRATA_INK_TAIL_SKIP`) with a Terminal-only row; `--tail-kl` chunked prompt prefill before the first scored row.
+- **Custom builds**: your own `.gguf`/`.strata` files of a supported family run in place under their own name (Control import; TUI lists, imports, removes).
+- **Serve / tool-calling fixes**: with `--parallel 2` a request that continues nothing no longer wipes a long chat, slot-0 preference holds for DFlash 2 (`#7226`); a tool result keeps the name of the call it answers (`#7051`); `/v1/responses` sends keep-alive while a custom tool call (Codex `apply_patch`) streams (`#7132`); the engine READY wait moves while the engine shows progress, so slow disks are not cut at 15 min (`#7060`); Inkling pictures on the CPU reader scale to 0.8 MP and are exempt from the silence watchdog (`#7043`); `strata launch` no longer freezes on a key press during hardware re-read (`#7183`); an engine crash is no longer blamed on RAM (`#7245`).
+
+### Verified in this build
+
+- Built standalone at `0.2.23.r0.g4560d03-1` for `gfx1030;gfx1100`: `strata --version` prints `strata version: 0.2.23 (4560d0379)` (the re-anchored version patch stamps tag + commit); `strata-inkling --version` = `0.1.70`; `strata-hy4 --version` = `0.1.67` (upstream did not bump the hy4 package this window); `strata-q36`, GPU `strata-vision-hip`, CPU `strata-vision`, and CLI tools all built; `BUILD.json` records archs `gfx1030+gfx1100` with both vision readers.
+- `ldd` across engine, shape, and vision binaries: **zero `libggml`/`libllama` linkage**; `strings` confirms the spill-then-clear `CLEAR_CACHE` handler and `--conversation-spill-persist`. The `$srcdir` strings makepkg reports in `strata`/`strata-q36`/`strata-hy4` are `.hip.h` source paths embedded by HIP offline compilation, not build leakage.
+- Patches: `strata-version-commit.patch` re-anchored at v0.2.23 (upstream inserted a `cmake/strata_symbols.cmake` include into the old hunk context of `engine/CMakeLists.txt`) — regenerated against the new tree, zero-offset clean apply; `strata-clear-cache.patch` applies unchanged. Build via `updpkgsums && makepkg -C --nocheck`, no patch rejects.
+- `namcap PKGBUILD`: clean (rc=0). Package scan: same 16 optional-tooling python-dep errors as the accepted 0.2.21.1 baseline (`strata-gguf-py` converters, TUI monitor, test trees under `/usr/share/strata`) — no new classes; RELRO warnings are the known `!buildflags` stance. `.SRCINFO` regenerated.
+

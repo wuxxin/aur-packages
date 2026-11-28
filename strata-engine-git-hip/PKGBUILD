@@ -1,7 +1,7 @@
 # Maintainer: Wuxxin <wuxxin@gmail.com>
 
 pkgname=strata-engine-git-hip
-pkgver=0.2.21.1.r0.g2af30cc
+pkgver=0.2.23.r0.g4560d03
 pkgrel=1
 pkgdesc="Strata inference engine for large MoE models (Qwen3.8-Flash-Next, DeepSeek-V4.1-Flash, Qwen3.6-35B) with native HIP acceleration"
 arch=('x86_64')
@@ -30,7 +30,7 @@ source=(
     "strata-clear-cache.patch"
 )
 sha256sums=('SKIP'
-            'cf9175f62c811909c1eae685ae4d1732a719e7ae20d4b6d291579388dbdbdc57'
+            '0d1511784315f030fd61ab6e76730bc3f3a6e6a8ba260fc9f2cd82e5f02bf92c'
             '1f7ce8c6f2ca64bd19eb4cc9714ebfb3c8bf1298c8d1713d289612bcaea58e32')
 
 pkgver() {

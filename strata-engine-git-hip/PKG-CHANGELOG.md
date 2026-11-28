@@ -2,7 +2,14 @@
 
 Package-level history for this package. Ecosystem-wide update digests stay in [../libggml-git-hip/CHANGELOG.md](../libggml-git-hip/CHANGELOG.md).
 
-### `0.2.21.1.r0.g2af30cc-1` (Current, built 2026-11-25; pending install)
+### `0.2.23.r0.g4560d03-1` (Current, built 2026-11-28; pending install)
+Upstream `v0.2.23` = current `main` HEAD (Control/strata-inkling `0.1.70`, Qwen engine `0.1.69`, +271 commits over `0.2.21.1.r0.g2af30cc`; range spans `v0.2.22`–`v0.2.23`).
+- **Re-anchored `strata-version-commit.patch`:** upstream 0.2.22 inserted a `cmake/strata_symbols.cmake` include into the hunk context of `engine/CMakeLists.txt` (hunk #1 failed); patch regenerated at v0.2.23, zero-offset clean apply on `engine/CMakeLists.txt` + `engine/src/program/generate.cpp`.
+- **`strata-clear-cache.patch`:** applies unchanged at v0.2.23 (no drift).
+- **No PKGBUILD metadata change:** build targets and `-D` flags carry over; upstream's new libgomp bundling is release-bundle-only (system-provided in-package here). Consumer digest + host-adoption items (`STRATA_DOT_X4` default flip gate) in [CHANGELOG.md](CHANGELOG.md).
+- **Verified:** `strata --version` = `0.2.23 (4560d0379)`; `strata-inkling` = `0.1.70`, `strata-hy4` = `0.1.67` (not bumped upstream); zero `libggml`/`libllama` linkage across all shipped binaries; spill-then-clear `CLEAR_CACHE` strings present; `BUILD.json` archs `gfx1030+gfx1100`; `namcap PKGBUILD` clean, package scan unchanged vs the accepted 0.2.21.1 baseline (same 16 optional-tooling python-dep errors); `.SRCINFO` regenerated.
+
+### `0.2.21.1.r0.g2af30cc-1` (Installed 2026-11-25)
 Upstream `v0.2.21.1` (Control `0.1.68`, engines `0.1.67`, +770 commits over `0.2.16.r4.g58ee322`).
 - **Expanded build targets (B1):** now builds and installs `strata`, `strata-q36`, `strata-inkling` (`-DSTRATA_BUILD_INKLING=ON -DSTRATA_BUILD_INKLING2=ON`), `strata-hy4` (`-DSTRATA_BUILD_HY4=ON`, added `'zstd'` to `depends`), CPU fallback `strata-vision` alongside GPU `strata-vision-hip` (replaces symlink), and CLI tools (`strata-gguf`, `strata-dequant`, `strata-plan`). `/usr/bin/strata` symlinks all shipped binaries into `$app/terminal/engine/`; `BUILD.json` records `vision_cpu` and `vision_gpu`.
 - **Upgraded `strata-clear-cache.patch`:** re-anchored to `v0.2.21.1` and upgraded from drop-only (`conversations.clear()`) to **spill-then-clear** (`while (conversations.evict_oldest())` → `spill_writer->wait_idle()` → `spill_reclaim()` → `conversations.clear()` → `pools_budget.shrink()` → `release_free_heap()`), so idle/pre-suspend RAM reclamation flushes parked conversations to `--conversation-spill-persist` instead of discarding them.
