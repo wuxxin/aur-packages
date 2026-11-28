@@ -3,7 +3,7 @@
 
 pkgname=oh-my-pi-git
 _pkgname=oh-my-pi
-pkgver=19.1.1.r184.g0aefd54
+pkgver=19.2.1.r1112.g49dc75e
 pkgrel=1
 pkgdesc="AI coding agent for the terminal — hash-anchored edits, optimized tool harness, LSP, Python SDK, browser extension, subagents, and more (git latest tag)"
 arch=('x86_64')
@@ -53,13 +53,15 @@ source=(
     "skip-native-embed-for-aur.patch"
     "external-relay-extension-for-aur.patch"
     "relative-json-asset-paths.patch"
+    "builtins-perl-charnames-compile-data.patch"
 )
 sha256sums=('SKIP'
-            'a70471cb6d7b75d68cbe468a37afc5b4c981d06e9c617cab497fcd1ae098a51a'
-            'b0c192f53b699dfebbaa765aa017c6e576d1625dcff22d187a8c56cde2e538fe'
-            'dadb85e4d4be00f03fc6ca5ec1478114c4241699fdcaf967b33ec4f93ce6511c'
+            'd48a516225f422a5fd374076e0f165b6f66419fc9df7c431c27dd6e6255b6c43'
+            '73bbec1a34c6be14e5c7385c36461b70413043d52b469b6330e47b99283e38a1'
+            '945130dccc974c9e2b17cb55fd2bc3955bf7888feadb35a5ed17fccea1b3817e'
             'a84ff1252e0debdb42ee35e8558189724d9abd5f41dde1721a715ace03ac54e5'
-            'e6a257af93579d77eff510457448a46fe95fb7155eaf44831a9d15671cdac0cf')
+            '439dbe17c0f683194f223dfa93c7cb6d8e4650716359841c8ed733e225df0658'
+            '1ac0c6970c599ef55d9afac3ecb8786bf3a3669dfb69969f5ffdc434372e9eb3')
 
 pkgver() {
     cd "${srcdir}/${_pkgname}"
@@ -72,6 +74,9 @@ prepare() {
     patch -p1 -i "${srcdir}/skip-native-embed-for-aur.patch"
     patch -p1 -i "${srcdir}/external-relay-extension-for-aur.patch"
     patch -p1 -i "${srcdir}/relative-json-asset-paths.patch"
+    # Upstream gap at 49dc75e (03afeb2960c added include_bytes!("charnames.zst") without
+    # exposing it to Bazel): the builtins crate fails to compile under bazel. Drop when fixed upstream.
+    patch -p1 -i "${srcdir}/builtins-perl-charnames-compile-data.patch"
     patch -p1 -i "${srcdir}/use-system-opus-pcre2.patch"
     patch -p1 -i "${srcdir}/tree-sitter-no-strict-aliasing.patch"
 

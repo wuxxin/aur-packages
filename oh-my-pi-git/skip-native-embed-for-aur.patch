@@ -1,5 +1,5 @@
 diff --git a/packages/coding-agent/scripts/compile-binary.ts b/packages/coding-agent/scripts/compile-binary.ts
-index 38d17864fdc..2c8fa327ef3 100644
+index e97a88329b3..a3b0d9bb7eb 100644
 --- a/packages/coding-agent/scripts/compile-binary.ts
 +++ b/packages/coding-agent/scripts/compile-binary.ts
 @@ -52,7 +52,11 @@ export async function compileCodingAgent(options: CodingAgentCompileOptions): Pr

@@ -8,6 +8,77 @@ top, one per upgrade: version range, commit range, curated upstream changes with
 How to re-derive an entry: see "Maintenance" in [README.md](README.md) — diff the installed pkgver's commit to
 HEAD, curate from upstream, regenerate patches via snapshot chain, then append here.
 
+## 2026-11-28 — 19.1.1.r184.g0aefd54 → 19.2.1.r1112.g49dc75e (1,571 commits)
+
+Upstream window `0aefd54..49dc75e`: covers releases **v19.2.0**, **v19.2.1** (both 2026-11-25), plus post-tag
+commits on `main`. Curated for this system; full upstream text lives in `packages/coding-agent/CHANGELOG.md`
+(`[Unreleased]` + `[19.2.0]` + `[19.2.1]`).
+
+### Breaking / architecture — needs action on our side
+
+- **`bash.cwd` parameter removed** (Unreleased): a leading `cd <path> && …` inside the command selects the working
+  directory; eval's `sh()` lost its `cwd` argument likewise. All profile agent prompts and skills instructing
+  "pass `bash.cwd`, NEVER `cd … &&`" must be inverted — done for `omp/agent/agents/orchestrator.md` and
+  `LIFEOS_OMP_APPEND_SYSTEM.md`.
+- **Extension/hook/custom-tool UI migrated to the host's `@oh-my-pi/pi-tui` (19.2.0)**: renderers return pi-tui
+  nodes; extensions importing bundled/alternate pi-tui packages no longer load; `ctx.ui.setEditorComponent` /
+  `getEditorComponent` removed, tools use `renderCall`/`renderResult` instead of `describe*`. Our three profile
+  extensions (OmpHooksBridge, EphemeralStatus, LoopGuard) use only `setStatus`/`notify`/`theme.fg` — no API on the
+  removal list; verify with `make bridge-test` after install.
+- **Speculative execution removed** (Unreleased): settings `tools.speculativeExecution.enabled` /
+  `.maxInFlight` and speculative `read`/eval shadow cells are gone (`task.speculativeLaunch` unchanged). Removed
+  the block from `omp/agent/config.yml`.
+- **`display.hideToolActivity` replaced by `display.toolActivity`** (`detailed|concise|hidden`) with a new concise
+  one-row mode; saved values auto-migrate. Config cleaned to the new key.
+- **omp no longer reads other agents' user-level config** (`~/.claude`, `.claude/{tools,extensions,hooks,settings.json}`,
+  `~/.codex`, OpenCode plugins/settings, Cursor/Windsurf/VS Code/Cline discovery): settings `enabledProviders`,
+  `skills.enableClaudeUser`, `commands.enableClaudeUser` etc. are gone; opt-ins migrate to `~/.omp/…` on first
+  launch. The LifeOS bridge's transcript mirror under `~/.claude/lifeos-bridge-transcripts/` is a data home, not
+  config — unaffected.
+- **Eval-defined tools now disabled by default** (19.2.0): the eval loopback bridge (`omp_rpc`, `@tool`/`tool(fn)`)
+  needs `eval.tools.enabled: true`. Cross-instance agent messaging is on by default (`task.crossInstance`).
+- **RPC**: `logout` drops its `disconnect` parameter; new `clear_context` command; SDK bindings updated. JSON-mode
+  shims unaffected.
+
+### Hooks-bridge & local-stack notes
+
+- OmpHooksBridge: mapped extension events unchanged; additive only — `parentToolCallId`/`itemIndex` on
+  `before_subagent_spawn`, new `agent_view_changed` event, `ctx.cancelAsyncJob(id)`, todo-backend `apply` veto.
+- Task progress traffic to RPC clients/session observers cut ~8x (#20810); broadcast from a parent now interrupts
+  waiting subagents (steers instead of queueing until the `wait` window).
+- Shared-daemon memory fixes: LSP watcher over huge trees no longer balloons (#20853); mnemopi embedding server +
+  tiny-model workers unload 15 min after last request (#20452); catalogs/relay/perturbation data lazy-loaded.
+- `providers.maxInFlightRequests` is now coordinated across omp processes through the daemon — relevant for the
+  single llama.cpp router slot budget shared by multiple sessions.
+- Config files reload via 500 ms polling (no inotify dependency).
+
+### Voice / speech
+
+- Local speech runtimes updated to sherpa-onnx 2.0.3 and Transformers.js 4.3.2 — they reinstall on first use;
+  local dictation default moves from `local/parakeet-tdt-0.6b-v3` to `local/fluid-speech-pro` (roles migrate
+  automatically). `models.yml` speech models gain `voice`/`speechFormats` (tts tool matches MP3/WAV); new
+  `speech.cloud` opt-in; xAI STT dictation support.
+
+### Interactive / user-facing highlights
+
+- Background-process reaping: bash-started processes detected when the agent stops, adoptable as services via
+  `o2ctl services`, session-end cleanup via `bash.reapBackground` (19.2.1). Agents can switch their own/child
+  models through `agent://<id>/model|effort`; peer mesh spans projects with `agent://peers?all`.
+- `wait.idleTimeout` setting (`ladder|duration|none`); fullscreen TUI opt-in (`tui.screen`); mention palette
+  categories (`@m:`, `@p2p:`, `@ses:`, `@git:` …); `/fast`/`/ultrafast`/`/computer` become plain toggles;
+  auth-credential encryption via OS vault (never on headless hosts); LSP servers idle-shutdown after 15 min.
+
+### Package-side changes this iteration
+
+- All five local patches **still required** and regenerated at `49dc75e` via the snapshot chain: content identical,
+  hunk offsets only (`relative-json-asset-paths` +6 in `legacy-pi-virtual-module.ts`, `-7` in the two
+  `MODULE.bazel` annotations). Verified by chain-tip tree equality; PKGBUILD structure unchanged (patches + crate
+  repin retained — our MODULE.bazel annotations still change the crate graph).
+- Added `builtins-perl-charnames-compile-data.patch`: upstream `03afeb2960c` embedded Perl's UCD names table via
+  `include_bytes!("crates/builtins/src/perl/charnames.zst")` without adding it to the Bazel target's
+  `compile_data`, so `//crates/builtins:builtins` fails under a Bazel build at HEAD. One-line glob addition; drop
+  when upstream fixes it (their CI path evidently doesn't exercise this Bazel target).
+
 ## 2026-11-23 — 19.0.0.r1.gd4ebe4d → 19.1.1.r184.g0aefd54 (1,387 commits)
 
 Upstream window `d4ebe4d..0aefd54`: covers releases **v19.0.1**, **v19.1.0**, **v19.1.1**, plus 184 post-tag

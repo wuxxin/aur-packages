@@ -1730,3 +1730,279 @@ cb4da344d 2026-11-19 Daniel Bevenius: ci : add API/ABI check to make-release wor
 
 ### libwebm — 0 commits (unchanged)
 
+
+## Window: 2026-11-25 → 2026-11-28 (`0.2.21.1.r0.g2af30cc` → `0.2.23.r0.g4560d03`)
+
+### Strata — 271 commits (includes tags v0.2.22, v0.2.23; Control/Terminal 0.2.23, strata-inkling/Control 0.1.70)
+
+4560d0379 2026-11-27 Niko1221: release prep 0.2.23: app and Terminal 0.2.23, Control and strata-inkling 0.1.70, release data and generated pages
+94e4dbc07 2026-11-27 Niko1221: control: no console window when the engine is asked for --info
+a028763c3 2026-11-27 Niko1221: tests: list the new process start (engine --info) in the spawn-site list
+55bb8997e 2026-11-27 Niko1221: control: an engine's --info answer counts only for that engine's own family
+e22ac3913 2026-11-27 Niko1221: control: a .strata whose manifest this Python cannot unpack is read by the installed engine
+25b467759 2026-11-27 Niko1221: control, tui: fixes from the full suite run
+90d46e324 2026-11-27 Niko1221: docs: --model-path takes .strata files and custom builds; --custom-label
+63efcd48b 2026-11-27 Niko1221: app: use local model files (.strata or .gguf), name them, pick them next to the official builds
+e9632d068 2026-11-27 Niko1221: tui: list, import and remove custom builds in the terminal
+e28d9222f 2026-11-27 Niko1221: control: custom builds, a person's own .gguf / .strata files of a model the engines run, used in place under their own name
+82bb6a65c 2026-11-27 Niko1221: inkling2(hip): R9700 multi-slot decode rows (more than 16 rows from two or more slots) run the FP8 trunk and MoE on every layer, the drafter-tapped layers included
+c159570f6 2026-11-27 Niko1221: prefill(hip): the STRATA_PF_SYNC_DEBUG memory-kind query in moe_fused_iq.cu compiles on HIP
+cd5fec5d3 2026-11-27 Niko1221: inkling2/sycl: the fast Intel Arc set is refused on Battlemage (the exact set runs), decided by the device's architecture
+f5b40610a 2026-11-27 Niko1221: ci(b70): the EXACT == OFF token check compares generated ids on both sides (the OFF side was the dump-ref message)
+eae3ca0ff 2026-11-27 Niko1221: inkling2/metal: DFlash 2 is back on for the 16 KiB-aligned SQ-20 pack on an Apple M5 Max (not in the exact mode, plain from 3072 tokens of context)
+fb497b985 2026-11-27 Niko1221: inkling2(cuda): table row 5090m for the RTX 5090 Laptop GPU (82 SMs, 24 GB): measured, default_on = false
+f79ffc8cb 2026-11-27 Niko1221: inkling2(hip): Strix Halo release default also takes prefill chunk 8192 with the fused SWA attention (prefill 4K 1071 -> ~1520 ppts; chunk alone is lossless)
+b6e6c7b80 2026-11-27 Niko1221: metal: form the pointer first before indexing with a literal plus a shifted variable (pl[128 + (j >> 2)], blk[106 + (sub >> 1)]): the Apple7 / Apple8 compiler cannot select the old form (#6608, tools/test_metal_g13_index_pattern)
+5f36afb2a 2026-11-27 Niko1221: feat(inkling2-cuda): the Tesla P100 (cc 6.0) keeps DFlash 2 by default on a hybrid load (owner: "Turn drafter on at P100")
+71292910c 2026-11-27 Niko1221: inkling2(hip): Strix Halo release default: for a verified gfx1151 the fused SWA prefill attention is on when STRATA_INK_STRIXHALO is unset (STRIXHALO=0 off, =1 the full FAST set with SWA_FUSED back in it, EXACT alone exact); silent refusal elsewhere, no DirectML probe, shipped flush stride and chunk
+1d17f60ee 2026-11-27 Niko1221: inkling2 cpu: the CPU-only engine keeps its built-in DSpark drafter as in 0.2.22 (it has no DFlash 2 port; every GPU backend stays DFlash 2 only); Control's first-start measurement keeps it only where it is faster
+a9f70cb0d 2026-11-27 Niko1221: settings register regenerated after the f-owner-mi merge (the 15 Metal / SYCL names, STRATA_INK_DFLASH2_SF4 and the moved line numbers)
+589447b1e 2026-11-27 Niko1221: inkling2(hip): fix the merge of the Strix fused SWA attention: it sat inside the R9700 else-block of the shipped chain and never ran when SWA_FUSED was on (wrong logits, KLD 10); it now runs in its own branch (the owner's executable gives KLD 0.0076 there)
+1a6102be5 2026-11-27 Niko1221: settings register: STRATA_INK_DFLASH2_SF4 (HIP, research)
+bd075a3a8 2026-11-27 Niko1221: inkling2/sycl: DFlash 2 is opt-in on SYCL for 0.2.23 (--draft on or STRATA_INK_DRAFTER=dflash2) until a resident card has measured it
+8c86eb953 2026-11-27 Niko1221: inkling2/metal: DFlash 2 is off on Metal for 0.2.23 (the port accepts no draft token and changes greedy output on long documents)
+99037019a 2026-11-27 Niko1221: inkling2/sycl: namespace of to_lower_ascii in the drafter rule
+acb86ea16 2026-11-27 Niko1221: inkling2/metal: the one drafter rule for DFlash 2 (residency veto at load, plain steps by context on a paged model), the load prints what it took
+c3341564c 2026-11-27 Niko1221: inkling2/sycl: the one drafter rule for DFlash 2 (residency veto at load, plain steps by context on a hybrid load), the widened file counted in the memory plan
+3dca18b19 2026-11-27 Niko1221: inkling2/metal: the FP8 KV read of the decode attention kernels lives in its own library (fast mode only); the default kernels read the half cache as before
+7b0979771 2026-11-27 Niko1221: review fixes: settings register, Level Zero V2 only without oneMKL, B70 CI fetches the shipped DFlash 2 file
+0aa6a92cf 2026-11-27 Niko1221: inkling2/metal: effective_chunk() returns 0 when the M5 Max path is off, so --chunk works as before
+950a61619 2026-11-27 Niko1221: inkling2: Metal and SYCL DFlash 2 read the shipped pre-quantized file (strata-dflash2-q1, variant mix)
+f65183d68 2026-11-27 Niko1221: inkling2/sycl: use the integration tip's shared backend hooks, DFlash 2 only
+066537ef0 2026-11-27 Niko1221: inkling2(sycl): add STRATA_INK_INTELARC SG16 XMX, DFlash 2, FMT_MX8, and 6 GSQ-RCO codecs
+6d0ba85c1 2026-11-26 Niko1221: ci(b70): pin 0.2.23 SQv2-20, GSQ-RCO-IQ3_S, UD-Q4_K_XL, DFlash 2, and STRATA_INK_INTELARC gates
+1299c63dd 2026-11-27 Niko1221: inkling2/metal: use the integration tip's shared backend hooks, drop the n-gram suffix drafter
+9bdc12b26 2026-11-27 Niko1221: inkling2/metal: add opt-in M5 Max speed path, DFlash 2 drafter, and GSQ-RCO codecs
+a1df145ce 2026-11-27 Niko1221: fix(inkling2-cuda): a failed CUDA graph instantiate no longer destroys its graph twice (the stale "invalid argument" that killed the engine after the eager fallback)
+adf445872 2026-11-27 Niko1221: inkling2 HIP DFlash 2: the start-up line names the block weight format from the loaded tensors
+9e8e44f9d 2026-11-27 Niko1221: inkling2 HIP: DFlash 2 reads the shipped pre-quantized mix file (strata-dflash2-q1, variant mix)
+9b72017ca 2026-11-27 Niko1221: docs: the DFlash 2 paragraph of MODELS.md names only the port's author; the publisher credit lives in the notice
+c944f85b6 2026-11-27 Niko1221: packaging notices: the bundled runtime libraries keep their own license; bundling them does not change the license of Strata (MIT)
+b0b4a16a2 2026-11-27 Niko1221: docs: the DFlash 2 notice describes the shipped file (our converted 551,600,700-byte mix of the Inco AI / z-lab weights, with the statement of changes) and says it does not change Strata's MIT licence; the setup hint states the size from the pin
+f3796e96b 2026-11-27 Niko1221: feat(control): the DFlash 2 sidecar is our 551 MB mix on Hugging Face (strata-engine/Inkling-2-Mini-DFlash2), pinned by commit
+12982f239 2026-11-27 Niko1221: sm120 table: the measured Ada / Ampere part sets (no PACK), the RTX 4060 Ti 16 GB and RTX 3060 12 GB rows measured but not default, the big-card guard
+55371e9fe 2026-11-27 Niko1221: docs: DETAILS.md says the Turing (sm_75) kernel series is on by default since 0.2.23 and STRATA_SM75_PERF=0 turns it off (from 6306a81c5; #7041, #7076); register regenerated for the moved line numbers
+e5ca77d7a 2026-11-27 Niko1221: settings register: the three RDNA2 / HIP K/V names after AMD-RDNA32's last commit (RDNA2_MOE opt-in, RDNA2_GEMM rollback, KV_FP8_SMALL opt-in); SETTINGS.md regenerated
+d04d40bd6 2026-11-27 Niko1221: inkling2 HIP (RDNA2): the tiled grouped-MoE prefill kernels are opt-in (STRATA_HIP_RDNA2_MOE=1): KL 0.0006 against the per-row kernels for +3% prefill; the 64 x 64 dense GEMM stays the default (bit-identical, +22% prefill, STRATA_HIP_RDNA2_GEMM=0 restores the old kernel)
+ee11839d6 2026-11-27 Niko1221: settings register: STRATA_INK_R9700_FP8_DECODE / _FP8_TAIL / _FP8_TAPS and STRATA_INK_STRIXHALO_SF4_TAPS (opt-in)
+752526d0e 2026-11-27 Niko1221: inkling2(hip): Strix Halo defaults: SWA_FUSED, SF4 trunk, FP8 KV at C16 and the DirectML probe are opt-in (wrong logits at width 2048 / 4-7x floor / unmeasured); Q8 trunk stays the FAST trunk
+0b9cdc1b2 2026-11-27 Niko1221: inkling2(hip): R9700 default set on for a verified R9700 (kDefaultOn, refusal silent unless STRATA_INK_R9700 is set): FP8 prompt rows with the drafter window and tapped layers exact, fused attention, chunk 8192
+899923105 2026-11-27 Niko1221: inkling2(hip): with DFlash 2 the R9700 FP8 rows only read prompt rows older than the drafter's window (STRATA_INK_R9700_FP8_TAIL, default 2304): the drafter keeps exact taps
+50d9661d2 2026-11-27 Niko1221: Drafter rule: a plain step skips the whole drafting block; COMPACT_HYBRID is no longer refused by the all-VRAM end-of-start estimate
+f78e234a2 2026-11-27 Niko1221: engine: the drafter rule's context threshold: 2048 tokens on hybrid cards, 3072 on resident sm < 80 cards
+04c94cbe3 2026-11-27 Niko1221: feat(inkling2-cuda): below sm_80 a hybrid load never gets the default drafter (principle 1b of the drafter rule), for .strata and .gguf
+36a42cd91 2026-11-27 Niko1221: sm120 table: the 16 GB Ada / Ampere rows (4080, 4070 Ti SUPER, 4060 Ti 16 GB, A4000) carry no COMPACT_HYBRID (with it COMPACT ran at 2..15 slots and a 16 GB card died at the start with 3 MiB free); a table test pins that no row of 15 GiB or more holds it
+d6ed7cfa8 2026-11-26 Niko1221: fix(inkling2-cuda): the Ada / Ampere small-card candidate rows try COMPACT with COMPACT_HYBRID (compact limit 20 GiB, chunk 256)
+7cebe7a6c 2026-11-27 Niko1221: feat(serve,launch): the engine's "DFlash 2 not loaded" line reaches the person, and --draft on forces the drafter through
+bc5817f17 2026-11-27 Niko1221: sm120 table: the DGX Spark's fast set is the default (default_on), after the FASTQ subset
+6f9b779ef 2026-11-27 Niko1221: sm120 table: the GB10 row is measured; drafting numbers cost 5 / plain 0, an empty exact set
+d713d175f 2026-11-27 Niko1221: [Control] Ornith fit figures per size, from a real load of all four sizes (#7134)
+c8613a056 2026-11-27 Niko1221: fix(inkling2-cuda): dp4a_i8 uses the hardware dp4a on sm_70 (a V100 ran an emulation); the V100 head screen of DFlash 2 is the dp4a kernel
+1fec40609 2026-11-27 Niko1221: docs: no link to the lab results folder (it is not in the repository; the link check failed on it)
+b6ca50533 2026-11-26 Niko1221: [Control] tests: the own-path family lists include Ornith (#7134)
+d21329299 2026-11-26 Niko1221: [Control, app] Ornith-1.5-35B-A3B in the catalog as family ornith (#7134)
+ee3111294 2026-11-27 Niko1221: inkling2(hip): R9700 FIXED_SWA is opt-in only (swa_ring without margin corrupts small batches: KLD 0.014 at width 16 against 0.000 without it); EXACT no longer turns it on at C>=16
+f0e22a289 2026-11-27 Niko1221: fix(inkling2-cuda): the ring margin of ensure_slot is the 128 MiB of the start-up loop (the 256 MiB of the first fix would have cut the rings the 16/64-slot starts were measured with)
+15cae0067 2026-11-27 Niko1221: sm120: no drafter for 2..15 slots on a card below 24 GiB; DFlash 2's rings stop while 128 MiB stay free; the COMPACT keep stays 128 MiB (crash proof)
+72f18fa64 2026-11-27 Niko1221: fix(inkling2-cuda): the hybrid plan holds back the whole DFlash 2 drafter below sm_80 (--parallel 4 ran a 2080 Ti out of memory)
+017b6b865 2026-11-27 Niko1221: engine(cuda): the Turing (sm_75) kernel series is on by default; STRATA_SM75_PERF=0 turns it off (#7041, #7076)
+7347f043a 2026-11-27 Niko1221: Revert "[Control, app] Ornith-1.5-35B-A3B in the catalog as family ornith (#7134)"
+fdf990b8c 2026-11-27 Niko1221: fix(app): ui-r3 follows the tool-card rule in lib/tool-cards.ts; the French port-reserved text keeps its narrow no-break space (#7184, #7244)
+38db450a4 2026-11-27 Niko1221: test(snapshot): the engine stub carries --prompt-cache-spread, as a current engine does; the golden files stay
+5a1a767d4 2026-11-27 Niko1221: inkling2 HIP DFlash 2: only slot 0's ring is taken at start, the others when they first run and 1 GiB stays free
+19ee92a51 2026-11-27 Niko1221: inkling2(hip): R9700 FP8 trunk and FP8 MoE skip the drafter-tapped layers 5/11/17/23 (STRATA_INK_R9700_FP8_TAPS=1 restores)
+3e16df5fb 2026-11-27 Niko1221: test(control): the model-host scan knows the address of our planned DFlash 2 copy (inkling_family._own_url)
+6d71afe55 2026-11-27 Niko1221: inkling2 HIP DFlash 2: no drafting for 1 to 3 steps after a plain decision (the draft is not free)
+6d6e9064e 2026-11-27 Niko1221: settings register regenerated after the late merges (STRATA_PF_SYNC_DEBUG, STRATA_INK_DFLASH2_F32 / _SCREEN, the picture reader names); table test: the 5090 row holds TC_ATTN
+550d0e14f 2026-11-27 Niko1221: inkling2 HIP DFlash 2: larger MoE share in the window model when part of the experts is on the host
+8c2ed915b 2026-11-27 Niko1221: inkling2 HIP: one DEPENDS line for the IQ codec header
+ddeafea87 2026-11-26 Niko1221: sm120: the row's drafting numbers (beam, cost, plain margin) apply in fast mode only; a table test pins that no row's exact set holds DSPARK_OPT or any other part that changes tokens or the drafting policy
+f96e8c096 2026-11-26 Niko1221: sm120 table: the RTX PRO 4000 row is default on (FASTQ equal or better than off on every suite)
+402cd017e 2026-11-26 Niko1221: engine: the ONE drafter on/off rule: residency first at load, plain steps by context on hybrid cards
+918879984 2026-11-26 Niko1221: sm120 table: measured rows for the RTX 5080, 5070 Ti, 5070 (12 GB), 5060 (8 GB) and the RTX PRO 6000 / 5000 / 4500 / 4000
+bb5bd7d99 2026-11-26 Niko1221: inkling2(hip): one effective_chunk(): owner opt-in chunk when active, else the compact-GGUF chunk
+13dd52dda 2026-11-26 Niko1221: inkling2 HIP: the DFlash 2 and IQ headers are dependencies of the HIP object
+7e6ecdd87 2026-11-26 Niko1221: inkling2 HIP: the IQ codec, RDNA2 GEMM and grid headers are dependencies of the HIP backend object
+1853290f0 2026-11-26 Niko1221: inkling2 HIP (RDNA2): 64 x 64 tiled fdot2 GEMM for the dense BF16 projections and tiled fdot2 grouped-MoE kernels for prefill
+4041df272 2026-11-26 Niko1221: inkling2 HIP DFlash 2: ring bookkeeping keeps the rows below a batch that re-starts inside the valid range (cached prompt prefix reused without rollback)
+94c0a93ba 2026-11-26 Niko1221: fix(inkling2-cuda): DFlash 2 start-up rings for slots 1..7 are taken only while a 256 MiB crash margin stays free (a --parallel 8 start on a 5060 Ti ended with 13 MiB free and died at the first launch probe)
+8e1f1358b 2026-11-26 Niko1221: sm120: the 5090's FP8 trunk copy is built only when DFlash 2 and the crash margin still fit after it (with the margin alone the copy took the freed 641 MiB and the drafter was left with 6 MiB: a 5090 holding 11 GB for other programs died at the first launch probe)
+a37566893 2026-11-26 Niko1221: sm120: TC_ATTN joins the 5090 default set (FASTQ tools 24/26 and 24/26, code 11/11, math 146/150 and 148/150, needles 20/20 with and without it; 128K decode 84 to 238 tok/s); STRATA_INK_SM120_TC_ATTN=0 takes it out; the other big rows keep the big set
+a89f5344c 2026-11-26 Niko1221: sm120: the RTX 50 fast path keeps a 256 MiB crash margin at the end of the start (a 5090 with 11.8-12.7 GB held by other programs ended the start with 24-32 MiB free and died in graph capture / top-k / a 1 MiB allocation); an out-of-memory allocation prints one plain line
+b94ec1fdd 2026-11-26 Niko1221: inkling2 HIP DFlash 2: fixed-length drafts for acceptance measurements
+4b473b3d5 2026-11-26 Niko1221: fix(inkling2): StdinReader::wait_next_for (picture reader lane) uses the shared State of the shutdown fix (merge of 850002823 and e62e8448d)
+51a605564 2026-11-26 Niko1221: inkling2 HIP: the K/V stays FP16 on 8 / 10 / 12 GB cards (FP8 only when the post-load check says FP16 does not fit); STRATA_HIP_KV_FP8_SMALL=1 restores the old default
+b8435c3f9 2026-11-26 Niko1221: sm120: the COMPACT precheck counts what DFlash 2 and the runner really take and keeps a 256 MiB crash margin; the K/V sizing uses the same real numbers
+7f6c54dbf 2026-11-26 Niko1221: fix(inkling2-cuda): DFlash 2 starts with as many context rings as fit (a 16 GB card in compact mode), instead of all 8 or no drafter
+0b493c7d8 2026-11-26 Niko1221: feat(inkling2-cuda): a pre-quantized DFlash 2 sidecar is expanded to bf16 on cards of 24 GiB and more; batches above 32 slots decode plainly there
+08536e7d6 2026-11-26 Niko1221: inkling2 HIP DFlash 2: residency first (not loaded when its VRAM would move experts off the card; --draft on loads it), 4-bit feed-forward on cards below 24 GB
+56829a8b5 2026-11-26 Niko1221: feat(inkling): pictures follow the Qwen rule in Control and serve (CPU reader under 24 GB, the card's from 24 GB, Mac GPU, Intel CPU unless asked)
+e62e8448d 2026-11-26 Niko1221: feat(inkling2): one picture-reader rule for every backend (the Qwen rule): CPU reader under 24 GB, the card's from 24 GB, Mac always GPU, --vision-reader
+9c313502f 2026-11-26 Niko1221: feat(inkling2): GPU picture reader for NVIDIA (BF16 tensor cores, FP32-class accuracy), loaded with the first picture and freed after 120 s idle
+3886fe60a 2026-11-26 Niko1221: feat(inkling2-cuda): DFlash 2 on sm_60, sm_61, sm_70 and sm_75 cards (FP32 matrices, dp4a head screen on sm_60)
+5bafbe3bc 2026-11-26 Niko1221: engine(cpu): the 4-row dot kernels are the default from two tokens per expert call, off for one token (#7075, #6552)
+0bd162f43 2026-11-26 Niko1221: feat(inkling): --tail-role-token ID, an opt-in prompt checkpoint in front of the trailing thinking-level turn (#7241)
+850002823 2026-11-26 Niko1221: fix(inkling): the engine no longer crashes or hangs at shutdown after QUIT
+f8e2fc6e8 2026-11-26 Niko1221: build(release): the split engines keep their symbols, and the HIP links carry a sha1 build id
+fd5fc4aa7 2026-11-26 Niko1221: engine: STRATA_PF_SYNC_DEBUG=1 names the fused expert launch that faults (#7115)
+faddb5159 2026-11-26 Niko1221: serve(inkling): the drafter's slot-0 preference also holds for DFlash 2 (#7226)
+87a1d0679 2026-11-26 Niko1221: docs(batching): two long Inkling conversations keep their slots with --parallel 2 (#7226)
+7ae844c60 2026-11-26 Niko1221: serve(inkling): keep a chat in slot 0 only while it is alive; the solo path stamps slot 0 (#7226)
+f61646586 2026-11-26 Niko1221: serve(inkling): with --parallel 2 a request that continues nothing no longer wipes a long chat (#7226)
+10d8fd712 2026-11-26 Niko1221: packaging: add_notices.py writes licenses/ for vendor runtime libraries already in a staging folder
+b6babd69d 2026-11-26 Niko1221: packaging: notices for the Intel oneAPI runtime and the Microsoft Visual C++ runtime that the packages bundle
+6b74e749a 2026-11-26 Niko1221: packaging: every Linux CUDA package carries licenses/ (libgomp and libatomic notices)
+a7ab14947 2026-11-26 Niko1221: fix(app): keep port 47831, remember the fallback port, say when the system keeps the port back (#7244)
+a3808c644 2026-11-26 Niko1221: inkling2(hip): R9700 NT_MALL and ASYNC_CKPT default off in both modes (with DFlash 2 they changed tokens and lowered decode; p620 only-X matrix)
+839b358f1 2026-11-26 Niko1221: inkling2 HIP: the compact GGUF trunk and the 256-token chunk say so in the log
+b3916be11 2026-11-26 Niko1221: inkling2 HIP: compact trunk for GSQ-RCO GGUF files (host embedding, Q8_ROW unembed) and a 256-token prefill chunk on cards of 13 GB or less
+e1ff7b5f9 2026-11-26 Niko1221: inkling2 HIP: native GGUF expert decode for IQ2_XXS, IQ2_XS, IQ2_S, IQ3_S, IQ1_S and Q2_0 (RDNA2 and RDNA3)
+ec4e201c0 2026-11-26 Niko1221: inkling2(hip): R9700 FP8 trunk and FP8 MoE run for prompt reading only unless STRATA_INK_R9700_FP8_DECODE=1 (with DFlash 2 their decode rows lowered decode speed)
+7d52febf8 2026-11-26 Niko1221: wip ablation switch
+b60a5d2d0 2026-11-26 Niko1221: fix(inkling2-cuda): table rows for RTX 40 (sm_89) and RTX 30 / A-series (sm_86) with a per-family part mask
+c8a525ab1 2026-11-26 Niko1221: sm120: COMPACT_HYBRID for 8 and 12 GB cards, probe-derived CPU/PCIe split, compact refuses 2-15 slots, default_on per row
+31c24ad0f 2026-11-26 Niko1221: inkling2(hip): R9700 EXACT keeps off's tokens; the single-pass prompt checkpoint is off in EXACT
+28666d64d 2026-11-26 Niko1221: inkling2: hint_prompt_len (serve tells the backend where the prompt ends), DFlash 2 skips prompt rows older than its window; ablation switch
+106691683 2026-11-26 Niko1221: inkling2 HIP DFlash 2: ingest stage timing under PROF=2
+a0a2ba5cf 2026-11-26 Niko1221: inkling2 HIP DFlash 2: a plain step is allowed by default (+3 to +4% on prose and chat, measured on the 7900 XT), head grid 768
+6a121e1ea 2026-11-26 Niko1221: sm120 table: a DGX Spark (GB10, cc 12.1) row, matched by name + SM count + memory + cc minor; a placeholder until measured
+885941f49 2026-11-26 Niko1221: sm120: the 5090 exact set is empty: exact must not change the drafting policy against off (DFlash 2 verify batches differ otherwise)
+77d13a156 2026-11-26 Niko1221: fix(inkling2-cuda): tcattn::launch refuses on a card below sm_80
+484a02048 2026-11-26 Niko1221: [Control, app] Ornith-1.5-35B-A3B in the catalog as family ornith (#7134)
+527612af6 2026-11-26 Niko1221: feat(serve): opt-in thinking level at the end of the prompt for Inkling-2-Mini, Control half (#7241)
+c282ce6c4 2026-11-26 Niko1221: fix(serve): an engine crash the system reports is no longer blamed on RAM (#7245)
+51abfdc32 2026-11-26 Niko1221: fix(app): a failed tool row no longer stays after the same step worked; "Hide failed steps" setting, default show (#7184)
+82623cd60 2026-11-26 Niko1221: fix(control): `strata launch` no longer freezes on a key press while the hardware is read again (#7183)
+45b66d971 2026-11-26 Niko1221: inkling2 HIP DFlash 2: stage timing (PROF=2), head grid size and plain-step switches for tuning
+369a6eac3 2026-11-26 Niko1221: sm120: compact keeps 128 MiB free (K/V that does not fit goes to mapped host memory), prints its sizing
+0eda064fc 2026-11-26 Niko1221: inkling2 HIP DFlash 2: draft timing (STRATA_INK_DFLASH2_PROF) and a per-draft trace (STRATA_INK_DFLASH2_TRACE)
+0d29af22b 2026-11-26 Niko1221: inkling2: --kld-eval takes INK_KLD_CHUNK (tokens per forward, like INK_DUMP_CHUNK for --dump-ref): the KL of the verify-width and one-token kernels on real text, not only the single big batch
+f573f072c 2026-11-26 Niko1221: fix(inkling2-cuda): TC_ATTN ldmatrix / mma bodies are a trap on device passes below sm_80, so a multi-arch build with sm_75 or lower assembles
+1f6c0ab80 2026-11-26 Niko1221: inkling2 HIP DFlash 2: the draft runs as one captured graph (meta read from device memory), graph dropped with the backend's graphs
+d55de4e5f 2026-11-26 Niko1221: settings register: the 42 new STRATA_INK_R9700_*, STRATA_INK_STRIXHALO_* and STRATA_HALO_SF4_TRUNK names (opt-in, owner-hip); regenerated with tools/settings_register.py
+60aedcda9 2026-11-26 Niko1221: inkling2 HIP: DFlash 2 drafter port for RDNA2 / RDNA3 (wave32)
+4b164947c 2026-11-26 Niko1221: inkling2(hip): the merged R9700 + Strix backend compiles; the Strix 4-bit trunk and Coda transcode keep the drafter-tapped layers
+a1e146d71 2026-11-26 Niko1221: revert the two test word lists to their previous content (the rock name is not a credit; whitespace churn removed)
+db5c993f3 2026-11-26 Niko1221: docs, comments and notices: no third-party design credit in the tree; the DFlash 2 port credit to tjm8874 stays; notices/basalt-MIT.txt removed (no code was copied)
+29575b825 2026-11-26 Niko1221: turbo: one line when --turbo has no effect on the RTX 50 fast path; the settings register gets the 40 names the merged lanes added
+e4fdcef21 2026-11-26 Niko1221: inkling2(hip): add opt-in AMD Strix Halo (gfx1151) UMA/WDDM/SF4/WMMA optimizations, merged with the R9700 path
+23aaa0fdc 2026-11-26 Niko1221: inkling2(hip): add opt-in Radeon AI PRO R9700 32GB (gfx1201) exact and fast paths
+99e881584 2026-11-26 Niko1221: inkling2: opt-in backend hooks from the owner's HIP branches (sampled spec, async prompt checkpoint, decoder-aware prefill cap, BCO prewarm)
+efe32d018 2026-11-26 Niko1221: merge fix: the 5090 router path passes an off InkTailArgs to the tail-skip router kernel
+34cf13848 2026-11-26 Niko1221: fix(file tier): keep the GGUF stage pool when the start-up unbuffered reads end
+de885d2da 2026-11-26 Niko1221: fix(inkling2-cuda): the DSpark drafter does not try to grow a mapped-host global context (cudaFree of a mapped pointer); it stops gracefully
+074e78b3d 2026-11-26 Niko1221: fix(inkling2-cuda): one drop_all_graphs(): the prefix+core graphs go with the K/V layout (CUDA error 700 with PACK + CORE_GRAPH + elastic KV growth)
+3a82b438f 2026-11-26 Niko1221: feat(inkling2): a model file's embedded DSpark is not used on any backend; backends without a DFlash 2 port run without a drafter
+0cff0e64b 2026-11-26 Niko1221: fix(inkling2-cuda): DFlash 2 at 32 and 64 slots, and a drafter that cannot start gives its memory back
+a35a0c150 2026-11-26 Niko1221: feat(inkling2-cuda): DFlash 2 is the only Inkling drafter on CUDA; pre-quantized sidecar (strata-dflash2-q1); format by card; no drafter without the sidecar
+7a0d50b15 2026-11-26 Niko1221: feat(inkling2-cuda): DFlash 2 block weights in bf16, Q8, 4-bit groups or SF4 (STRATA_INK_DFLASH2_WQ), reserves follow the format
+d9d285068 2026-11-26 Niko1221: feat(inkling2-cuda): DFlash 2 block-diffusion drafter for Inkling 2 Mini (sidecar dflash2.safetensors), long-context window cost, 2-block chain
+4f8137775 2026-11-26 Niko1221: feat(control): pin of the pre-quantized DFlash 2 copy, placeholders for our own HF copy, the Apache statement of changes (on top of the 0.2.23 lineup)
+15de6e915 2026-11-26 Niko1221: inkling2 CUDA: compact GGUF on a card of 13 GB or less plans with a 256-token prefill chunk so every expert fits (STRATA_INK_GGUF_CHUNK256=0 turns it off)
+9773f0d4e 2026-11-26 Niko1221: inkling2 CUDA: type-specialised decode kernels for GGUF experts (the layer's ggml type is a compile-time constant; STRATA_INK_GGUF_SPEC=0 turns it off)
+45785bda0 2026-11-26 Niko1221: perfstep 4: INT8-screened exact top-128 of the head for one row (STRATA_INK_HEAD_SCREEN, on in the 5090 fast set, off in exact mode)
+ce9240236 2026-11-26 Niko1221: inkling cuda: SPEC_ADAPT, the draft window follows the measured step cost per row and the measured acceptance (fast only, off by default; the exact form keeps the static model)
+3a41889fe 2026-11-26 Niko1221: inkling2 CUDA test: tensor-core prefill kernels against the dp4a kernels on a synthetic expert
+e37274378 2026-11-26 Niko1221: inkling cuda: TC_ATTN partial buffers sized by the card's slice count (a 5060 Ti needs none beyond the old ones; the 96-slice size ran a 16 GB COMPACT C4 engine out of memory: cuBLAS error 14 with 53 MiB free)
+4adbc8813 2026-11-26 Niko1221: feat(control): the Inkling-2-Mini lineup of 0.2.23: Strata packs, GSQ-RCO IQ3_S, Unsloth UD-Q4_K_XL, DFlash 2 the only drafter
+0105ba7f1 2026-11-26 Niko1221: feat(app): Inkling-2-Mini versions in the lineup order, GSQ-RCO IQ3_S, no-longer-offered quants only while installed, DFlash 2 as the drafting word
+2af00e534 2026-11-26 Niko1221: inkling2 CUDA: STRATA_INK_IQ_TC_MASK picks the RCO types that use the tensor-core kernels (type-by-type checks)
+4401b3873 2026-11-26 Niko1221: inkling2 CUDA: tensor-core prefill kernels for the IQ1_S / IQ2 / IQ3 gate-up types and Q2_0 down of the GSQ-RCO files (STRATA_INK_IQ_TC=0 turns them off)
+32da8cf66 2026-11-26 Niko1221: inkling2 GGUF: with STRATA_INK_DRAFTER=dflash2 and its sidecar present the model counts as having a drafter (DFlash 2 brings its own weights)
+072280ddb 2026-11-26 Niko1221: inkling2 CUDA: IQ4_NL experts on the int8 tensor cores for prefill batches (STRATA_INK_IQ4NL_TC=0 turns it off)
+51c637008 2026-11-26 Niko1221: inkling2 CUDA: faster GGUF expert dots: IQ4_NL by byte permutes, IQ3_XXS table in global memory, no lane shuffles in the new types; per-type kernel benchmark in the test
+4ee366e71 2026-11-26 Niko1221: perfstep 3: build the CUDA runner for sm_120a / sm_121a too: the FP4 -> half2 conversion becomes the hardware instruction (plain decode +10..13 % on a 5090)
+2cbe80219 2026-11-26 Niko1221: perfstep 3: build the CUDA runner for sm_120a / sm_121a too: the FP4 -> half2 conversion becomes the hardware instruction (plain decode +10..13 % on a 5090)
+9faad3a30 2026-11-26 Niko1221: inkling cuda: prompt checkpoints save into page-locked buffers, 20-40 ms less time to the first token
+54c4f2819 2026-11-26 Niko1221: docs: Inkling-2-Mini --turbo and --turbo-max (opt-in tail skip), measured KL and speed per card class
+8c758f80d 2026-11-26 Niko1221: inkling cuda: K256 SF4 expert GEMM for prefill chunks (TR=128), bit-identical to k_moe_sf4_tc_tr128, 1.65x on the gate+up call
+cdfa7d8a5 2026-11-26 Niko1221: inkling2 CUDA: compact trunk uses Q8_ROW attention (not Q8_0 fragments) and is allowed on any CUDA card from sm_61
+b78860cbd 2026-11-26 Niko1221: fix(inkling2-cuda): the 5060 Ti exact set is L2PF only (C64_SPEC's memory plan needs COMPACT: 64 slots died without it)
+a5d6d5c31 2026-11-26 Niko1221: fix(inkling2-cuda): COMPACT refuses for 2..15 slots and the old path runs (from the SM120-ROWS lane, f-sm120-rows); a row's default is its own flag
+4c90917e5 2026-11-26 Niko1221: inkling2 CUDA: compact trunk for GGUF files with GSQ-RCO expert types (one 12 GB card)
+a5aa58b1b 2026-11-26 Niko1221: perfstep 1c: PDL is on by default on the RTX 5090 row; the 5090 row's spec_cost goes from 12 to 8
+73acfd256 2026-11-26 Niko1221: inkling2 CUDA: native expert dot kernels for IQ2_XXS, IQ2_XS, IQ2_S, IQ3_S, IQ1_S and Q2_0
+f79964fb7 2026-11-26 Niko1221: fix(inkling2): load the tail-skip tables before the runner can capture a CUDA graph
+18791e70f 2026-11-26 Niko1221: feat(control): fetch the DFlash 2 sidecar beside an Inkling .strata model (new install and update), verified, DSpark when it is missing
+81802531f 2026-11-26 Niko1221: feat(control): pin the DFlash 2 drafter weights (incoai/Inkling-2-Mini-DFlash2, commit 4f9088ea) like mtp.safetensors
+4d5ecc5e8 2026-11-26 Niko1221: fix(inkling2): the tail-skip notice lines in ink_main.cpp
+4a3830e4b 2026-11-26 Niko1221: feat(terminal): strata launch --turbo / --turbo-max and a Terminal-only row for the Inkling tail-skip presets, with tests; fix: the tail-skip tables are loaded at init, never inside a CUDA graph capture
+71c8110cb 2026-11-26 Niko1221: feat(inkling2): --turbo and --turbo-max presets (STRATA_INK_TAIL_SKIP=turbo | turbo-max), a notice where a backend has no tail skip, HIP set_tail_skip, parser test
+9eb92bda5 2026-11-26 Niko1221: inkling cuda: FP8-KV tile loader of the prefill attention (register prefetch, bit-identical), 1.8-5.7x faster per visit
+6f3b0b375 2026-11-26 Niko1221: feat(inkling2): tail skip with a calibrated per-layer bias (tail_comp), cold-aware eligibility, resident-fallback substitution and cold-read counters; --tail-calib writes the bias table
+33b08ef7c 2026-11-26 Niko1221: inkling cuda: tcattn::force_ref in f-perflong itself (the chain and drafter call sites use it)
+60d9e716e 2026-11-26 Niko1221: inkling cuda: TC_ATTN for the DSpark drafter's global-layer block attention (block mode: no bias, no sink, the block's own K/V as the shared tail), kernel test
+eb4a4c32e 2026-11-26 Niko1221: inkling cuda: TC_ATTN for batched drafting (C2..C16): one group per slot, the slot's chain rows share every K/V tile; the chain's own K/V is the exact tail
+c64975615 2026-11-26 Niko1221: perfstep 1b: PDL does not start a kernel early behind a one-block kernel; per-kernel bisect switches
+ea6766836 2026-11-26 Niko1221: inkling cuda: TC_ATTN slice count follows the card, mode 0 rows too; STRATA_INK_KV_FIRST (LCTX placement rule, off by default); docs
+938a67865 2026-11-26 Niko1221: inkling cuda: FP8-KV tile loader of the prefill attention (register prefetch, bit-identical), 1.8-5.7x faster per visit
+0eebd2582 2026-11-26 Niko1221: feat(inkling2): the opt-in tail skip on the host-streamed (hybrid) path: a dropped slot is neither fetched nor computed (M = 1 doorbell, exact stage plan; the batched path already ignores ids below 0)
+6ad0c0000 2026-11-26 Niko1221: inkling cuda: tensor-core split-K decode attention for the global visits (TC_ATTN, fast only, off by default)
+acf45f2b1 2026-11-26 Niko1221: feat(inkling2): --tail-kl with a small chunk prefills the prompt before the first scored row in 2048-token chunks
+4961b4d16 2026-11-26 Niko1221: feat(inkling2): tail-skip counters for the experts the exact router would have read against the experts read (window-level read share)
+dc8027975 2026-11-26 Niko1221: perfstep 2a: the M=1 gate+up expert kernel prefetches the expert's down matrix into L2 (STRATA_INK_M1_DNPF=1, off until measured)
+fa7995697 2026-11-26 Niko1221: feat(inkling2): the opt-in tail skip on the HIP direct MoE path (B <= 4 and exact rows), environment switch only, not yet compiled here
+9a0b4653d 2026-11-26 Niko1221: perfstep 1: programmatic dependent launch for the decode graphs (STRATA_INK_PDL, off by default for now)
+14fdaa5eb 2026-11-26 Niko1221: feat(inkling2): per-range stride in the --tail-kl corpus
+842975a57 2026-11-26 Niko1221: feat(inkling2): --tail-gen, the exact model's greedy answers as an on-policy corpus for --tail-kl
+835a4618e 2026-11-26 Niko1221: inkling cuda: long-context study tools (attention-mass probe, one-read verify kernel), both off by default
+fa48f00d3 2026-11-26 Niko1221: feat(inkling2): opt-in router tail skip (STRATA_INK_TAIL_SKIP) and a teacher-forced KL harness (--tail-kl), both off by default
+91e7c4bca 2026-11-26 Niko1221: wip: compact margins from the ballast runs
+55cff4c93 2026-11-26 Niko1221: fix(tools): the Python .strata readers take the 16 KiB-aligned layout too, old files read as before
+382dd7d55 2026-11-26 Niko1221: fix(artifact): read the 16 KiB-aligned .strata v1.1 layout (SQ-20 re-adjusted), keep the 4 KiB one exactly as before
+6d06c2ccb 2026-11-26 Niko1221: wip: compact precheck prints its numbers, adds the loader's staging buffer
+3b10f2a05 2026-11-26 Niko1221: wip: settings register entries for the master switches
+dccdac232 2026-11-26 Niko1221: wip: docs, decide reads through env_get literals
+21347b590 2026-11-26 Niko1221: wip: COMPACT refuses before converting anything when the card cannot hold it
+c0f99749c 2026-11-26 Niko1221: wip: fast mode default on the two measured rows (table, tests)
+4fefe2e07 2026-11-26 Niko1221: fix(inkling2-cuda): COMPACT with COMPACT_KV=0 keeps the shipped workspace reserve
+c609f6430 2026-11-26 Niko1221: fix(inkling2-cuda): the 5060 Ti exact set is C64_SPEC + L2PF (PLD and CORE_GRAPH change tokens)
+5e140c8d9 2026-11-26 Niko1221: fix(inkling2-cuda): the 5060 Ti exact set loses PACK and PREFILL (they change tokens on a hybrid SQ-20 load)
+298de5d4e 2026-11-26 Niko1221: feat(inkling2-cuda): one FP8 trunk for every RTX 50 card (the 5090 cache engine); the 5060 Ti in-place FP8 is explicit-only
+476f38d25 2026-11-26 Niko1221: feat(inkling2-cuda): COMPACT leaves the 5060 Ti fast set; its FP8 KV and MX8->SF4 transcode get their own switches
+f70c895c3 2026-11-26 Niko1221: fix(inkling2-cuda): the merge allocated the activation buffers twice (bind_acts and the old block): one allocation again, with the 5090 screen capacity and the deep-tree table in bind_acts
+8065654e8 2026-11-26 Niko1221: docs+register: the RTX 50 switch set (docs/INKLING_SM120.md); the 25 new STRATA_INK_* names in the settings register
+bdb4c0d7b 2026-11-26 Niko1221: fix(inkling2-cuda): the shipped k_ink_rel_table stays instruction-for-instruction the same; the max-distance form is its own kernel
+fc87910bf 2026-11-26 Niko1221: fix(inkling2-cuda): keep the null guard of the Q8_ROW pre-quantized GEMV cap (shipped behavior), notes
+4d766638e 2026-11-26 Niko1221: fix(tools): the Python .strata readers take the 16 KiB-aligned layout too, old files read as before
+22f73e018 2026-11-26 Niko1221: merge(inkling2-cuda): RTX 5060 Ti engine into the shared sm_120 base; one switch set, one card table, one hook, one MoE dispatch
+227d01b80 2026-11-26 Niko1221: fix(tools): the Python .strata readers take the 16 KiB-aligned layout too, old files read as before
+4fca9fd41 2026-11-26 Niko1221: import(inkling2-cuda): 3-tier elastic KV / SSD and RAM-tier budgeting from handoff/gpu-rtx5060ti-1126
+1a8b39f39 2026-11-26 Niko1221: import(inkling2-cuda): RTX 5090 sm_120 engine work from the owner's handoff/gpu-rtx5090-1126
+0420a656e 2026-11-26 Niko1221: fix(artifact): read the 16 KiB-aligned .strata v1.1 layout (SQ-20 re-adjusted), keep the 4 KiB one exactly as before
+c23477403 2026-11-25 Niko1221: fix(packaging): bundle libgomp.so.1 with the engine, like libatomic.so.1
+d0717815c 2026-11-25 Niko1221: build(release): the Windows clang (ROCm HIP) build takes -gline-tables-only for C and C++ files, so its code does not change
+88f4f3971 2026-11-25 Niko1221: fix(serve): only the coding client's DEFAULT thinking budget (budget_tokens 31999 on /v1/messages) is held to the default of its level on Inkling; every other budget goes through as sent (#7133)
+a5bfe0369 2026-11-25 Niko1221: build(release): symbol flags that never change the machine code: no HIP-language flag, icpx -g1, AppleClang line tables, sha1 build id on SYCL
+2aed34d4e 2026-11-25 Niko1221: fix(engine): the layer split's lend reservation stays whole by default; STRATA_SPLIT_LEND_RESERVE=0 / a percent is the opt-in (#7089, owner decision)
+db5f769c1 2026-11-25 Niko1221: test(packaging): the Windows CUDA configure line carries -DSTRATA_KEEP_SYMBOLS=ON
+f21a72a68 2026-11-25 Niko1221: test(packaging): the Windows CUDA configure line carries -DSTRATA_KEEP_SYMBOLS=ON
+bbbf28a90 2026-11-25 Niko1221: release prep 0.2.22: app and Terminal 0.2.22, Control and engines 0.1.69
+284e2c5b6 2026-11-25 Niko1221: French catalog: a no-break space before the colon in toast.keyFrom (#7063)
+45e909ffa 2026-11-25 Niko1221: keep_symbols check: accept a .text that differs only in rip-relative displacements that all moved by one constant (the debug directory added in front of .rdata)
+25e231914 2026-11-25 Niko1221: docs: macOS 15 is supported, and on it the Qwen engine reads prompts about 10x more slowly because a macOS 26 feature is off
+09d8afb1a 2026-11-25 Niko1221: fix(serve): a request that names no sampling gets Inkling-2-Mini's model-card sampling (temperature 1.0), not the engine's greedy picking (#7092)
+98c187512 2026-11-25 Niko1221: Engine 0.1.69: version bump of the engine sources that are rebuilt (Qwen engine, all backends; Inkling CUDA)
+4fd373cfe 2026-11-25 Niko1221: build(release): every engine package keeps a symbol file (PDB, .debug, dSYM), outside the package and the release assets
+7ab0d923c 2026-11-25 Niko1221: fix(engine): the layer split's lend reservation takes half of its RAM on a fast drive, so decode gets its 9% back (#7089)
+327e94381 2026-11-25 Niko1221: fix(serve): a thinking budget a client asks for is capped at the default of its level on Inkling-2-Mini; the default client's 31,999 now thinks at most 8,192 tokens (#7133)
+12145b78c 2026-11-25 Niko1221: Hebrew: "Resume agents" button says "המשך עבודת הסוכנים"
+4999a979a 2026-11-25 Niko1221: App host: serve a person's SVG and HTML files with a sandbox policy (follow-up of #7130)
+5a7b03643 2026-11-25 Niko1221: fix(setup): a failed install of a model shape's engine (Inkling's strata-inkling) says why, instead of "See the line above" with nothing above it (#7119)
+e83de74d7 2026-11-25 Niko1221: fix(serve): /v1/responses sends a keep-alive while a custom tool call (Codex apply_patch) is written, so the stream is no longer silent for the whole call (#7132)
+6df3f1af1 2026-11-25 Niko1221: App: the chat toolbar's "Pause for update" button shows only when an update is waiting
+f36cd62e5 2026-11-25 Niko1221: fix(inkling-cuda): a peer card's expert budget was read from the wrong card, so a layer split put host experts on a card that cannot compute them (#7093)
+d86322048 2026-11-25 Niko1221: App host: only the app's own page may use /api from a browser (#7130)
+8f4fac1f3 2026-11-25 Niko1221: App: Ask again, Edit and Branch keep the chat's working folder (#7101)
+97151cd25 2026-11-25 Niko1221: App: resume the chat agent when "Update Strata" does not install a new app (#7099)
+289fa51de 2026-11-25 Niko1221: fix(setup): Auto is the MTP on the canonical Q2_0 pack of an AVX-512 CPU, so a fresh CUDA, HIP or SYCL start no longer ends at "it needs a native pack" (#7090)
+752ac4519 2026-11-25 Niko1221: fix(serve): Inkling's thinking budget stays armed after the wrap-up, so a thinking turn the model opens again is capped (#7084)
+1e5070f73 2026-11-25 Niko1221: fix(serve): the greedy default under --mtp applies to Qwen3.6 only; Flash-Next and Gyro keep the model card's sampling (#3354, #6536, #7070)
+924e59f4d 2026-11-25 Niko1221: fix(mac): the Qwen Metal engine starts on macOS 15 with the prompt through the decode windows (#7082, #3915)
+8111e580d 2026-11-24 Niko1221: Control 0.1.68.1 / Terminal 0.2.21.2: version bump for the second Control-only update (app stays 0.2.21, engine packages stay 0.1.67)
+d32eb528d 2026-11-24 Niko1221: fix(serve): Inkling pictures on the CPU reader: scaled to 0.8 MP, and a request with pictures is never ended by the silence watchdog (#7043)
+6c3f3fbb4 2026-11-24 Niko1221: feat(serve): the conversation cache grows with the PC's RAM instead of stopping at 8 GiB, through the engine's own option (#7044)
+51644762f 2026-11-24 Niko1221: fix(web): the "needs an API key" messages say where the key comes from (#7063)
+89ef8456a 2026-11-24 Niko1221: fix(serve): the engine's READY wait moves while the engine shows it is working, so a slow disk is not cut off at 15 minutes (#7060)
+e2491d8ef 2026-11-24 Niko1221: fix(serve): a tool result keeps the name of the call it answers, so Inkling's header is not empty (#7051)
+75f76a8a3 2026-11-24 Niko1221: fix(serve): Inkling takes the shared Chat-settings level and the config's reasoning_effort like every model (#7035)
