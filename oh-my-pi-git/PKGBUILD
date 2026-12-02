@@ -3,7 +3,7 @@
 
 pkgname=oh-my-pi-git
 _pkgname=oh-my-pi
-pkgver=19.2.1.r1112.g49dc75e
+pkgver=19.4.1.r122.gb90846d
 pkgrel=1
 pkgdesc="AI coding agent for the terminal — hash-anchored edits, optimized tool harness, LSP, Python SDK, browser extension, subagents, and more (git latest tag)"
 arch=('x86_64')
@@ -53,15 +53,13 @@ source=(
     "skip-native-embed-for-aur.patch"
     "external-relay-extension-for-aur.patch"
     "relative-json-asset-paths.patch"
-    "builtins-perl-charnames-compile-data.patch"
 )
 sha256sums=('SKIP'
-            'd48a516225f422a5fd374076e0f165b6f66419fc9df7c431c27dd6e6255b6c43'
-            '73bbec1a34c6be14e5c7385c36461b70413043d52b469b6330e47b99283e38a1'
+            '2e11b467a6bdfdc002a7a556be8d97a31dc5cf12a7138046e5f04b6d8272105f'
+            '6525db7ac14109dac1da9b20221e0f740c26198591981d4a0554c49b70df48c4'
             '945130dccc974c9e2b17cb55fd2bc3955bf7888feadb35a5ed17fccea1b3817e'
             'a84ff1252e0debdb42ee35e8558189724d9abd5f41dde1721a715ace03ac54e5'
-            '439dbe17c0f683194f223dfa93c7cb6d8e4650716359841c8ed733e225df0658'
-            '1ac0c6970c599ef55d9afac3ecb8786bf3a3669dfb69969f5ffdc434372e9eb3')
+            '439dbe17c0f683194f223dfa93c7cb6d8e4650716359841c8ed733e225df0658')
 
 pkgver() {
     cd "${srcdir}/${_pkgname}"
@@ -74,9 +72,6 @@ prepare() {
     patch -p1 -i "${srcdir}/skip-native-embed-for-aur.patch"
     patch -p1 -i "${srcdir}/external-relay-extension-for-aur.patch"
     patch -p1 -i "${srcdir}/relative-json-asset-paths.patch"
-    # Upstream gap at 49dc75e (03afeb2960c added include_bytes!("charnames.zst") without
-    # exposing it to Bazel): the builtins crate fails to compile under bazel. Drop when fixed upstream.
-    patch -p1 -i "${srcdir}/builtins-perl-charnames-compile-data.patch"
     patch -p1 -i "${srcdir}/use-system-opus-pcre2.patch"
     patch -p1 -i "${srcdir}/tree-sitter-no-strict-aliasing.patch"
 
@@ -108,7 +103,7 @@ build() {
     (cd python/robomp/web && bun run build)
 
     # rules_rust fetches the pinned nightly rustc and cargo; no host rust toolchain.
-    bun ./scripts/bazel-natives.ts linux-x64-baseline linux-x64-modern --dest packages/natives/native
+    bun ./scripts/bazel-natives.ts linux-x64 --dest packages/natives/native
 
     # The AUR package ships the native addons as loose .node files next to the binary
     # and the browser-relay extension as a loose zstd bundle in /usr/share/oh-my-pi/
@@ -156,10 +151,8 @@ package() {
 
     install -Dm755 "packages/coding-agent/binaries/omp-linux-x64" \
         "${pkgdir}/usr/lib/${_pkgname}/omp"
-    install -Dm755 "packages/natives/native/pi_natives.linux-x64-baseline.node" \
-        "${pkgdir}/usr/lib/${_pkgname}/pi_natives.linux-x64-baseline.node"
-    install -Dm755 "packages/natives/native/pi_natives.linux-x64-modern.node" \
-        "${pkgdir}/usr/lib/${_pkgname}/pi_natives.linux-x64-modern.node"
+    install -Dm755 "packages/natives/native/pi_natives.linux-x64.node" \
+        "${pkgdir}/usr/lib/${_pkgname}/pi_natives.linux-x64.node"
     install -dm755 "${pkgdir}/usr/bin"
     ln -s "../lib/${_pkgname}/omp" "${pkgdir}/usr/bin/omp"
     _install_completions "${pkgdir}/usr/lib/${_pkgname}/omp"

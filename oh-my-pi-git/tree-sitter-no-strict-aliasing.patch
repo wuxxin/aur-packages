@@ -1,5 +1,5 @@
 diff --git a/MODULE.bazel b/MODULE.bazel
-index d3df6b34867..1cb5331b5a8 100644
+index 9e2a12808a7..6279efe336c 100644
 --- a/MODULE.bazel
 +++ b/MODULE.bazel
 @@ -225,6 +225,7 @@ crate.annotation(

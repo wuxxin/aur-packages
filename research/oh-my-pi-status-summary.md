@@ -50,12 +50,12 @@ Run from `submodules/aur-packages/` (steps 1–2) and `submodules/aur-packages/o
 
 ---
 
-## Upcoming (preview as of 2026-12-02) — 19.2.1.r1112.g49dc75e → main (`58c5438`) (+2,108 commits)
+## 2026-12-02 — 19.2.1.r1112.g49dc75e → 19.4.1.r122.gb90846d (2,111 commits)
 
-Upstream window `49dc75e..58c5438`: covers the remaining **161 commits** of **v19.3.0** (2026-11-29; ~87% of
+Upstream window `49dc75e..b90846d`: covers the remaining **161 commits** of **v19.3.0** (2026-11-29; ~87% of
 v19.3.0 was already in `49dc75e`), **v19.4.0** (2026-11-30, +1,444 commits), **v19.4.1** (2026-12-01, +384
-commits), and **119 unreleased commits** on `main` (2026-12-02). Curated for this system; raw upstream notes live
-in [`oh-my-pi-status.md`](./oh-my-pi-status.md).
+commits), and **122 unreleased commits** on `main` (2026-12-02, through `#21388` XDG startup artifacts). Curated
+for this system; raw upstream notes live in [`oh-my-pi-status.md`](./oh-my-pi-status.md).
 
 > Note: Most `v19.3.0` changes (and several older bullets upstream accidentally repeated in `v19.4.1`'s
 > `coding-agent/CHANGELOG.md` — such as `bash.cwd` removal, `providers.fetch: local`, `~/.claude` auto-import
@@ -120,12 +120,16 @@ in [`oh-my-pi-status.md`](./oh-my-pi-status.md).
   `ask` cards; `tui.codeFrame`; ~220 `highlightCode` grammars; grouped `/login` rows; flat cross-project `/resume`
   sorting; `tmux` `extended-keys` multi-line paste fix.
 
-### Expected package-side changes for this upgrade
+### Package-side changes this iteration
 
-- **Drop `builtins-perl-charnames-compile-data.patch`:** Fixed upstream in `8652d88b73c` (`v19.3.0` tail).
-- **Update `PKGBUILD` & `skip-native-embed-for-aur.patch`:** Switch from dual `linux-x64-baseline` +
-  `linux-x64-modern` addons to the single `linux-x64` (`pi_natives.linux-x64.node`) build (`25a1c0e12e4`).
-- Regenerate remaining patches against target HEAD via the snapshot chain and verify `git write-tree` equality.
+- **Dropped `builtins-perl-charnames-compile-data.patch`:** Fixed upstream in `8652d88b73c` (`v19.3.0` tail).
+- **Single x64 native addon (`25a1c0e12e4`):** Updated `PKGBUILD` (`bazel-natives.ts linux-x64` + single
+  `pi_natives.linux-x64.node` install); `skip-native-embed-for-aur.patch` needed no changes.
+- **Regenerated all 5 remaining patches** at `b90846d` via the snapshot chain (`use-system-opus-pcre2.patch`
+  adapted for `opusic-sys` `0.7.5` → `0.7.7` in `MODULE.bazel` and `-8` line offset in `scripts/bazel-natives.ts`;
+  `tree-sitter-no-strict-aliasing.patch` rebased `-2` lines). Verified by chain-tip `git write-tree` equality;
+  built `oh-my-pi-git-19.4.1.r122.gb90846d-1-x86_64.pkg.tar.zst` (155 MiB), `namcap` 0 errors, `ldd` confirms
+  dynamic links to `/usr/lib/libopus.so.0` and `/usr/lib/libpcre2-8.so.0`.
 
 ---
 

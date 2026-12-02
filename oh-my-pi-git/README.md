@@ -15,7 +15,6 @@ upstream details in [`../research/oh-my-pi-status.md`](../research/oh-my-pi-stat
 | `skip-native-embed-for-aur.patch` | Honors `PI_SKIP_NATIVE_EMBED=1` in `compile-binary.ts` so native addons ship as loose `.node` files next to the binary instead of being embedded. | `packages/coding-agent/scripts/compile-binary.ts` |
 | `external-relay-extension-for-aur.patch` | Honors `PI_EXTERNAL_RELAY_ZST` / `PI_EXTERNAL_RELAY_ZST_OUT` in `embed-relay-extension.ts` so the zstd-compressed Chrome browser-relay bundle ships as `/usr/share/oh-my-pi/browser-relay-extension.json.zst` instead of inside the `omp` binary. | `packages/coding-agent/scripts/embed-relay-extension.ts` |
 | `relative-json-asset-paths.patch` | Makes compiled-binary asset IDs relative to the build root (`omp-json-asset:` plugin + legacy virtual module), so the installed binary embeds no absolute checkout path. | `packages/coding-agent/scripts/json-parse-plugin.ts`, `legacy-pi-virtual-module.ts` |
-| `builtins-perl-charnames-compile-data.patch` | Adds `"src/perl/*.zst"` to the builtins crate's Bazel `compile_data` (needed at `49dc75e`; fixed upstream in `8652d88b73c` — drop on next upgrade). | `crates/builtins/BUILD.bazel` |
 
 **PKGBUILD specifics (not patches):** tag-based `pkgver()` via `git describe --long --tags`; JDK-21 pin for
 Bazel 9; `USE_BAZEL_VERSION=latest` + `CARGO_BAZEL_REPIN=1 bazel fetch @crates//...` in `prepare()`;
