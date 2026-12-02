@@ -1,12 +1,133 @@
-# oh-my-pi-git — system-facing changelog
+# oh-my-pi — system-facing status summary & upgrade log
 
 What each harness upgrade brings to **our system** (the mypai omp sandbox: the LifeOS hooks bridge, the local
 llama.cpp router, the Pulse voice pipeline, multi-session agent mesh). Privacy-neutral by design: no hostnames,
 users, or home paths. Other mypai infrastructure may consume and extend this file; entries are append-only at the
 top, one per upgrade: version range, commit range, curated upstream changes with breaking ones first.
 
-How to re-derive an entry: see "Maintenance" in [README.md](README.md) — diff the installed pkgver's commit to
-HEAD, curate from upstream, regenerate patches via snapshot chain, then append here.
+Raw per-release upstream changelogs and exact commit deltas are auto-generated in
+[`oh-my-pi-status.md`](./oh-my-pi-status.md). Package modifications vs. upstream live in
+[`../oh-my-pi-git/README.md`](../oh-my-pi-git/README.md).
+
+---
+
+## Maintenance: updating to a new upstream HEAD
+
+Run from `submodules/aur-packages/` (steps 1–2) and `submodules/aur-packages/oh-my-pi-git/` (steps 3–4):
+
+1. **Refresh upstream & regenerate raw status dump:**
+   ```bash
+   python scripts/update-oh-my-pi-status.py --days 7 --write
+   ```
+   This fetches `origin` into the makepkg bare mirror (`oh-my-pi-git/oh-my-pi/`) without touching `src/`,
+   auto-detects the installed `oh-my-pi-git` commit (`pacman -Q oh-my-pi-git` → `src/oh-my-pi` → `PKGBUILD`,
+   overridable via `--since <ref>`), computes the exact commit delta (including partial-tag commits), extracts
+   `## [Unreleased]` on `main`, and writes `research/oh-my-pi-status.md`.
+2. **Draft / finalize the top entry in this file (`research/oh-my-pi-status-summary.md`):**
+   - Review `research/oh-my-pi-status.md` (especially **Installed vs. Upstream Status**, any partial-tag commit list,
+     **Unreleased on `main`**, and newly tagged releases).
+   - Filter out entries already landed in the installed snapshot or duplicated across upstream changelog
+     consolidations.
+   - Maintain an **Upcoming (preview)** entry at the top before upgrading; once built and installed, convert it
+     into a dated finalized entry (version range, commit range, breaking changes first, system-facing notes, and
+     package-side changes). Keep it privacy-neutral: no hostnames, users, or home paths.
+3. **Patch regeneration (from `oh-my-pi-git/`):** do not hand-fix offsets. On a clean checkout of HEAD (scratch
+   worktree: `git -C oh-my-pi worktree add ../../scratch/omp-head-wt main`), create a snapshot chain on a temp
+   branch: for each patch in `PKGBUILD` `prepare()` order → `patch -p1`, `git add -A`, `git commit`; the
+   regenerated patch is `git diff <prev-sha> <new-sha>` — capture each snapshot's SHA with `git rev-parse HEAD`
+   immediately after committing; a literal `HEAD` variable self-compares and yields empty diffs (which then look
+   like "patch merged upstream" — verify against clean HEAD via `git show <head>:<file>` before concluding any
+   patch is no longer needed). Check each patch's output for "Reversed (or previously applied)". Verify applying
+   all regenerated patches onto clean HEAD yields a tree identical to the chain tip (`git write-tree` == chain-tip
+   tree). Replace the old files, run `updpkgsums`, and regenerate `.SRCINFO` (`makepkg --printsrcinfo > .SRCINFO`).
+4. **Build hygiene (from `oh-my-pi-git/`):** a full build needs a pristine checkout (`rm -rf src/oh-my-pi pkg`).
+   makepkg reuses a VCS working copy and its reset does not remove untracked files; worse, when the computed
+   `pkgver` is unchanged it skips the update entirely — then `prepare()` re-applies onto an already-patched tree
+   ("Assume -R? / already exists"). A probe build (`makepkg --nobuild`) leaves this residue. To keep Bazel's
+   incremental caches (full rebuild ~40 min; warm resume minutes), reset the reused checkout surgically instead:
+   `git -C src/oh-my-pi checkout -- <each patched file>` and delete files the patches create
+   (`bazel/patches/opusic-sys-dynamic.patch`); never run `git clean -fd` there — it holds Bazel output dirs.
+
+---
+
+## Upcoming (preview as of 2026-12-02) — 19.2.1.r1112.g49dc75e → main (`58c5438`) (+2,108 commits)
+
+Upstream window `49dc75e..58c5438`: covers the remaining **161 commits** of **v19.3.0** (2026-11-29; ~87% of
+v19.3.0 was already in `49dc75e`), **v19.4.0** (2026-11-30, +1,444 commits), **v19.4.1** (2026-12-01, +384
+commits), and **119 unreleased commits** on `main` (2026-12-02). Curated for this system; raw upstream notes live
+in [`oh-my-pi-status.md`](./oh-my-pi-status.md).
+
+> Note: Most `v19.3.0` changes (and several older bullets upstream accidentally repeated in `v19.4.1`'s
+> `coding-agent/CHANGELOG.md` — such as `bash.cwd` removal, `providers.fetch: local`, `~/.claude` auto-import
+> removal, `auth.encrypt`, `display.toolActivity`, `tui.screen: fullscreen`, `--preset`, OSC 7577) are **already
+> present** in `49dc75e` and are not repeated here.
+
+### Breaking / architecture — needs action on our side
+
+- **Single x64 native addon (`v19.4.1`, `25a1c0e`):** Upstream dropped the `linux-x64-baseline` /
+  `linux-x64-modern` (AVX2) split and `PI_NATIVE_VARIANT`, shipping one `x86-64-v2` addon
+  (`pi_natives.linux-x64.node`, halving package size; smollm kernels now dispatch AVX2 at runtime). Requires
+  updating `PKGBUILD` (`bazel-natives.ts` target + `package()` install lines) and auditing
+  `skip-native-embed-for-aur.patch`.
+- **Prompt templates → strict Jinja2 subset (`v19.4.0`):** System prompt overrides and command templates moved
+  from Handlebars to Jinja2 (`{% if %}`, `{% for %}`, `{{ val | filter }}`, `??`, `{% block %}`/`{% slot %}`).
+  `prompt.registerHelper`, partials, and `{{{ }}}` are removed; `undefined` throws unless lenient. Audit any
+  custom prompt/command templates in the omp profile before upgrading.
+- **Subagent nesting default (`v19.4.0`):** `task.maxRecursionDepth` now defaults to `1` (subagents can no longer
+  spawn nested subagents unless explicitly set to `2+` or `-1`). Verify against LifeOS orchestrator/subagent
+  delegation expectations.
+- **Session headers no longer inferred from base URL (`v19.4.1`, `85cda98`):** Custom provider endpoints must set
+  `providerType` or `compat.promptCacheSessionHeader` / `compat.sessionHeader` (now accepting any header name) if
+  a gateway/router relies on custom session headers.
+
+### Hooks-bridge, local router & agent-mesh notes
+
+- **Tool interceptor (`v19.4.1`, #19642):** New `toolInterceptor.enabled` / `toolInterceptor.rules` can intercept
+  matching tool calls before approval using regex patterns and/or `judge`-model questions and redirect the agent
+  with custom guidance — overlaps/complements our LifeOS `LoopGuard` / pre-tool guard hooks.
+- **Prompt-cache preservation (`v19.4.0`, `v19.4.1`):** Mid-conversation MCP connect/reconnect/disconnect now
+  delivers hidden notices instead of rewriting the system prompt; fixed prompt-cache reuse after rewinds, forks,
+  branches, resumes, and Codex GPT-6.2 remote compaction / side requests; extensions appending to the base system
+  prompt in `before_agent_start` no longer trigger duplicate MCP/extension tool-inventory notices (Unreleased).
+- **Multi-session agent mesh & RPC (`v19.4.1`, Unreleased):** RPC-mode sessions (`--mode rpc`) now join
+  `task.crossInstance` messaging with an automatic 20-message budget refresh on user/RPC prompts; slash commands
+  (`/tools`, `/context`, `/stats`, `/fast`) now run against focused or headless subagents; revived subagents stop
+  cache-warming once finished (#21385); idle background results/notices/IRC messages batch into one turn.
+- **Local router & memory stack (`v19.4.0`, `v19.4.1`, Unreleased):**
+  - `mnemopi`: first-turn auto-recall falls back to keyword recall after 10 s if the embedder is busy (`v19.4.1`),
+    hosted embedding rebuilds no longer loop on over-limit inputs (`v19.4.0`), and a single rejected memory no
+    longer blocks the rest of the batch or model switches (Unreleased, #21162).
+  - Offline model-specific tokenizers added for Gemini 4, Gemma 3/4, Qwen 2–3 / MiMo, MiniMax, and Llama 4
+    (`v19.4.0`, `omp toks` + `MessageCounter`).
+  - `auth-gateway` passes structured `response_format` (`json_schema`/`json_object`) through to Chat Completions
+    upstreams (`v19.4.1`).
+  - Saving settings now preserves comments and formatting in `config.yml` (`v19.4.0`, #11477).
+  - Linux hygiene: fixed `PowerAssertion` D-Bus thread-pool leaks, `systemd-logind` prompt hangs, multi-process
+    SQLite `database is locked`, 256 MiB shell read cap, and orphaned sessions lingering after parent terminal exit.
+
+### Interactive / user-facing highlights
+
+- **External file-change tracking via Linux `seccomp` (Unreleased):** Every file modified by programs launched
+  under `bash`/`sh()`/eval (`sed -i`, `rustfmt`, `cargo fix`, etc.) appears as its own Edit/Write card in the
+  transcript and is credited to the agent for `/commit` / `commit.draft()`.
+- **Scheduling, services & runtime MCP (`v19.4.0`, `v19.4.1`):** `/schedule <when> <prompt>` (duration, clock
+  time, or provider limit `reset`); `o2ctl mcp` (runtime mount/reconnect/unmount) + MCP form elicitation from the
+  session UI; `o2ctl services` status/logs/restart/unregister; `omp mv <src> <dst>`; `omp debug
+  profile|report|memory <pid>`; `/restart` crash-style resume of interrupted turns and running subagents.
+- **Tools, editor & TUI (`v19.3.0` tail – Unreleased):** `tab.act`/`tab.expect` & `win.act`/`win.expect`
+  judge-driven automation; `edit` `Insert Before/After Block` + >4 MB fast path; GitHub `pr_update` / `file_read`;
+  `bash` file-access/diff cards & named background job slugs (`cargo-build` vs `bg_N`); `<booldeck>` swipeable
+  `ask` cards; `tui.codeFrame`; ~220 `highlightCode` grammars; grouped `/login` rows; flat cross-project `/resume`
+  sorting; `tmux` `extended-keys` multi-line paste fix.
+
+### Expected package-side changes for this upgrade
+
+- **Drop `builtins-perl-charnames-compile-data.patch`:** Fixed upstream in `8652d88b73c` (`v19.3.0` tail).
+- **Update `PKGBUILD` & `skip-native-embed-for-aur.patch`:** Switch from dual `linux-x64-baseline` +
+  `linux-x64-modern` addons to the single `linux-x64` (`pi_natives.linux-x64.node`) build (`25a1c0e12e4`).
+- Regenerate remaining patches against target HEAD via the snapshot chain and verify `git write-tree` equality.
+
+---
 
 ## 2026-11-28 — 19.1.1.r184.g0aefd54 → 19.2.1.r1112.g49dc75e (1,571 commits)
 
@@ -185,7 +306,7 @@ that window as unreleased commits); this entry lists what is new at or after the
 
 ### Package-side changes this iteration
 
-- Patches verified against `d4ebe4d` via the README snapshot chain: final tree byte-identical (chain-tip
+- Patches verified against `d4ebe4d` via the snapshot chain: final tree byte-identical (chain-tip
   `git write-tree`). `relative-json-asset-paths.patch` regenerated — upstream's pi-natives rename fix touched
   its second file (`legacy-pi-virtual-module.ts`), only the index preimage line changed. The other three apply
   with zero offset in prepare() order.
@@ -271,6 +392,6 @@ Curated for this system; full upstream text lives in the source checkout's `pack
   rejects any `.node` with `DT_NEEDED` outside the glibc set (their builds embed vendored static opus/pcre2).
   Our intentional shared-lib links failed it, so the patch now adds `libopus.so.0` and `libpcre2-8.so.0` to the
   verifier's allow-list (`GLIBC_ADDON_NEEDED`).
-- Gotcha recorded in README: a probe `makepkg --nobuild` leaves patch-created untracked files in the VCS working
-  copy; makepkg's reset keeps them and prepare() then fails on "already exists". Clean with
+- Gotcha recorded in Maintenance above: a probe `makepkg --nobuild` leaves patch-created untracked files in the
+  VCS working copy; makepkg's reset keeps them and prepare() then fails on "already exists". Clean with
   `rm -rf src/oh-my-pi pkg` before real builds.
