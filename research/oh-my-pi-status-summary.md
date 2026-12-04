@@ -50,7 +50,7 @@ Run from `submodules/aur-packages/` (steps 1–2) and `submodules/aur-packages/o
 
 ---
 
-## Upcoming (preview) — 19.4.1.r122.gb90846d → 19.4.3 (856 commits)
+## 2026-12-04 — 19.4.1.r122.gb90846d → 19.4.3.r0.g95ebe3e (856 commits)
 
 Upstream window `b90846d..95ebe3e`: covers the remaining **728 commits** of **v19.4.2** (2026-12-03; ~14% of
 `v19.4.2` was already in `b90846d`) and **v19.4.3** (2026-12-04, +128 commits), with **0 unreleased commits** on
@@ -150,13 +150,15 @@ Upstream window `b90846d..95ebe3e`: covers the remaining **728 commits** of **v1
   replay records (`#21490`) and flag truncated tails (`#18250`); dotfile repos load `AGENTS.md`/`CLAUDE.md`
   (`#21590`).
 
-### Package-side impact (preview)
+### Package-side changes this iteration
 
-- **1 of 5 local patches touches a changed upstream file:** `packages/coding-agent/scripts/compile-binary.ts`
-  (`+19/-1` lines in `b90846d..95ebe3e`, touched by `skip-native-embed-for-aur.patch`). The other 4 patches
-  (`external-relay-extension-for-aur.patch`, `relative-json-asset-paths.patch`,
-  `tree-sitter-no-strict-aliasing.patch`, `use-system-opus-pcre2.patch`) have zero upstream diff on their target
-  files. Verify and regenerate all patches via the snapshot chain before building.
+- **Regenerated patches at `95ebe3e61da` via the snapshot chain:** `skip-native-embed-for-aur.patch` rebased
+  `+15` lines in `packages/coding-agent/scripts/compile-binary.ts` (zero fuzz); the other 4 patches
+  (`external-relay-extension-for-aur.patch`, `relative-json-asset-paths.patch`, `use-system-opus-pcre2.patch`,
+  `tree-sitter-no-strict-aliasing.patch`) applied unchanged with zero offset. Verified by chain-tip
+  `git write-tree` equality; built `oh-my-pi-git-19.4.3.r0.g95ebe3e-1-x86_64.pkg.tar.zst` (156.3 MiB), `namcap`
+  0 errors on both `PKGBUILD` and `.pkg.tar.zst`, `ldd` confirms dynamic links to `/usr/lib/libopus.so.0` and
+  `/usr/lib/libpcre2-8.so.0`.
 
 ---
 
