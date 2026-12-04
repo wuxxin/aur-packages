@@ -44,7 +44,7 @@ Always use Skill `archlinux-pkgbuild` when working with this repository.
 
 #### Python Scripts
 - **Style:** `#!/usr/bin/env python`, 4-space indent, type hints, `snake_case` (functions/vars), `PascalCase` (classes), triple-quote docstrings, specific exceptions.
-- **Commands:** `ruff check scripts/*.py` | `ruff format scripts/*.py` | `mypy scripts/*.py` | `pytest tests/test_file.py::test_fn -v`
+- **Commands:** `ruff check scripts/*.py` | `ruff format scripts/*.py` | `ty check scripts/*.py` | `pytest tests/test_file.py::test_fn -v`
 
 #### Desktop Files (`.desktop`)
 - Use `%h` for home paths (`%h/.local/bin/app`), define `TryExec`, follow FreeDesktop.org categories.
