@@ -3,7 +3,7 @@
 
 pkgname=oh-my-pi-git
 _pkgname=oh-my-pi
-pkgver=19.4.1.r122.gb90846d
+pkgver=19.4.3.r0.g95ebe3e
 pkgrel=1
 pkgdesc="AI coding agent for the terminal — hash-anchored edits, optimized tool harness, LSP, Python SDK, browser extension, subagents, and more (git latest tag)"
 arch=('x86_64')
@@ -57,7 +57,7 @@ source=(
 sha256sums=('SKIP'
             '2e11b467a6bdfdc002a7a556be8d97a31dc5cf12a7138046e5f04b6d8272105f'
             '6525db7ac14109dac1da9b20221e0f740c26198591981d4a0554c49b70df48c4'
-            '945130dccc974c9e2b17cb55fd2bc3955bf7888feadb35a5ed17fccea1b3817e'
+            '09ea5598ead06340d4ff27370323800f65a0201675dd01a6eba29df48a1be20a'
             'a84ff1252e0debdb42ee35e8558189724d9abd5f41dde1721a715ace03ac54e5'
             '439dbe17c0f683194f223dfa93c7cb6d8e4650716359841c8ed733e225df0658')
 

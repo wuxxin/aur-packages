@@ -50,6 +50,116 @@ Run from `submodules/aur-packages/` (steps 1–2) and `submodules/aur-packages/o
 
 ---
 
+## Upcoming (preview) — 19.4.1.r122.gb90846d → 19.4.3 (856 commits)
+
+Upstream window `b90846d..95ebe3e`: covers the remaining **728 commits** of **v19.4.2** (2026-12-03; ~14% of
+`v19.4.2` was already in `b90846d`) and **v19.4.3** (2026-12-04, +128 commits), with **0 unreleased commits** on
+`main`. Curated for this system; raw upstream notes live in [`oh-my-pi-status.md`](./oh-my-pi-status.md).
+
+> Note: Items from the first ~14% of `v19.4.2` that already landed in `b90846d` (initial Linux `seccomp`
+> file-change tracking, XDG startup artifacts `#21388`, `mnemopi` `#21162`, revived subagent cache-warming fix
+> `#21385`, duplicate tool-inventory fix `#21168`, tmux `extended-keys` paste fix `#21159`, named background job
+> slugs, flat `/resume` sorting, grouped `/login` rows, `edit` >4 MB fast path) are omitted here.
+
+### Breaking / architecture — needs action or audit on our side
+
+- **Parallel tool execution within a single assistant message (`v19.4.2`, `f972b51`):** Independent tool calls in
+  the same model reply now run concurrently. `AgentTool.concurrency` and `resolveToolConcurrency` are removed in
+  favor of `AgentTool.effect` (`read` | `write` | `exec`) and `ctx.toolCall.earlierSettled(matches)` (replacing
+  `earlierEffectsSettled`). Speculative execution is narrowed to tool stream sessions only. Audit custom
+  extensions/hooks (`OmpHooksBridge`, `LoopGuard`) for any assumption of strictly sequential `tool_call` /
+  `tool_result` ordering within a turn.
+- **OpenAI-compatible `top_k` omitted by default (`v19.4.2`):** Requests no longer send `top_k` unless the route
+  advertises it or `compat.samplingParameters` explicitly includes it. Check against the local `llama.cpp` router
+  if `top_k` overrides are used.
+- **`images.autoResize` replaced by `images.noAutoResize` (`v19.4.2`, `25fed53`):** Opt-out
+  `images.noAutoResize: true` replaces `images.autoResize: false` with no automatic migration (not currently set in
+  our profile `config.yml`).
+- **CLI / RPC / internal API renames (`v19.4.2`, `v19.4.3`):**
+  - RPC `switch_session` now accepts `sessionId` instead of `sessionPath` (`v19.4.2`).
+  - `/slow` toggles bare (`on`/`off`); `/slow status` removed (`v19.4.2`).
+  - Browser `select()` now returns `{value, label, index}` (or `null` / array for multi-select) instead of raw
+    values (`v19.4.2`).
+  - Async/API shifts: `resolveSnapcompactFont()` / `scanRenderability()` / `resolveShapeAndScan()` / `frames()`
+    now return promises (`#21366`); `suppressTerminalStderr` family replaced by `guardTerminalOutput` (`v19.4.3`);
+    `TtyWriter` removed (`v19.4.3`); `TerminalIdentity.glyphs` moved to `TerminalCapabilities.glyphs` (`v19.4.2`).
+
+### Hooks-bridge, local router & agent-mesh notes
+
+- **Local router & serving-engine detection (`v19.4.2`, `v19.4.3`):**
+  - `models.yml` providers accept `type` for serving engines (`llama.cpp`, `vllm`, `sglang`, `lm-studio`, `ollama`,
+    `tensorrt-llm`, `dynamo`, `lmdeploy`, `mlx-lm`, `mistral.rs`, `tabbyapi`, `koboldcpp`, `localai`, `xinference`)
+    and gateways (`litellm`, `openrouter`), plus GET-only auto-detection (7-day cache) and thinking-on/off dialect
+    probing (30-day cache in `models.db`) for unverified custom OpenAI-compatible endpoints. Providers named after
+    an engine (like our `llama.cpp`) inherit its rules automatically.
+  - `models.yml` `discovery:` and extension providers refetch every 2 hours instead of up to a day (`#21441`);
+    stopped warning when default local model servers aren't running (`v19.4.3`).
+  - Streamed tool-call arguments now publish live on `openai-completions` hosts (`#19960`); thinking-loop and
+    repetition stops now cut and continue within the same request (preserving prompt cache) rather than failing
+    (`v19.4.2`); Gemini 64-header planning runaways continue in-place (`loopGuard.toolCallReminder`).
+  - `completion(model="@<role>")` resolves configured model roles with `retry.fallbackChains` (`#21497`);
+    `prewalk.escalateTimeoutMs` (default 1000 ms) accommodates slower local judges (`#21432`).
+- **Hooks-bridge, extensions & approvals (`v19.4.2`, `v19.4.3`):**
+  - Extensions can answer tool approvals programmatically (`#21356`, first answer wins and closes the terminal
+    dialog), hide/unhide skills (`ctx.hideSkill`/`unhideSkill`, `#21279`), and read Vim composer state (`#20861`).
+  - ACP permission requests emit `tool_approval_requested` / `tool_approval_resolved` (`#18637`) and save approvals
+    in session files (`v19.4.3`).
+  - Failure to list leftover bash processes no longer skips `session_stop` hooks (`#21435`).
+  - `tools.approvalKeys: strict` ignores Enter/arrows on approval prompts, accepting only click, `Ctrl+Enter`, or
+    `Esc` (`#21419`).
+- **Multi-session agent mesh, RPC & daemon hygiene (`v19.4.2`, `v19.4.3`):**
+  - `agent://peers` includes cwd, session file/ID, last activity, and `agent://peers?json` (`#21567`); queued peer
+    IRC messages interrupt running bash/eval tools even in `interruptMode: wait` (`v19.4.2`).
+  - Subagent controls: `--agent-name <name>` for rule `agents` scoping in `--mode rpc` / `-p` (`#21415`), agent
+    frontmatter `memory: false` (`#19785`), `task.peerMessaging: false` (`#20963`), `task.maxEffortByModel`
+    (`#16728`), sanitized subagent IDs protected from `local`/`mcp` folder collisions (`#21518`), and explicit
+    relative-path guidance for parent-cwd subagents (`#13370`).
+  - Caller-chosen session UUIDs via `--session-id` and RPC `open_session`/`new_session` (`v19.4.2`); RPC `btw`
+    gains `inject` (`#21389`); RPC backpressure spool merges streaming deltas to prevent multi-GB growth (`#16139`).
+  - Daemon & Linux fixes: stopped attached sessions launching redundant daemons during in-place upgrades (`#21595`),
+    added dial-failure backoff (`#19628`), fixed Unix `FileLock.release()` across forked children (`#21514`), and
+    routed stray stdout/stderr to the omp log instead of corrupting the terminal (`v19.4.3`).
+- **Prompt cache, memory, MCP & providers (`v19.4.2`, `v19.4.3`):**
+  - Resumed sessions reuse their initial memory block so cross-session lessons no longer invalidate the prompt
+    cache (`#21557`); `skill://` misses no longer rebuild the base system prompt (`#21535`); skill descriptions reach
+    the system prompt in full (`#21105`).
+  - Hindsight: no mid-session injection after failed first-turn recall (`#21426`), retains unsaved turns on session
+    end (`#21290`), weekly full refresh for seeded mental models (`#21353`).
+  - MCP: `--only-mcp <names>` / `mcp.allowedServers` (`#19573`), per-server `platforms` filter (`#20909`),
+    `mcp.acpServers` (`#16783`), and Markdown/labels in elicitation forms (`#21195`).
+  - Anthropic/Claude (`v19.4.3`): OAuth requests aligned with Claude Code 2.1.336, resumable paused replies
+    continue in-place, `anthropicCacheKeepalive`, `thinkingProgressUpdates`, and `/api/hello` warm-up. Added
+    `MiniMax-M4` (1M context) across MiniMax providers (`#21592`).
+
+### Interactive / user-facing highlights
+
+- **Named secrets & RichText chips (`v19.4.2`, `v19.4.3`):** Pasted credentials become lock chips (`@s:`
+  autocomplete, `/secrets`, `omp secrets`, `secrets.enabled`); attachments/pastes/models keep chips and support
+  `$$IMG1$$`/`$$ATT1$$`/`$$MDL1$$` citations; `v19.4.3` restores streaming under secret redaction and fixes false
+  positives on readable filenames (`#21586`).
+- **Model/sampling controls & TUI speed (`v19.4.2`, `v19.4.3`):** `/sampling temperature|top_p|top_k <value>`
+  persistent session overrides; `:fast`/`:std` tier suffixes on `/model`, `/switch`, `--model`, and `@model`
+  mentions; `/session unpin` (`#21368`); major TUI rendering speedup (non-blocking TTY writes, eliminated O(N)
+  transcript/diff/markdown hot paths, `#21365`), `find` up to 1.8× faster, and eliminated pauses on large bash/eval
+  previews, shell replay, and git tag loading (`v19.4.3`).
+- **Safety, ergonomics & voice (`v19.4.2`, `v19.4.3`):** Opt-in `input.confirmExit` (`Ctrl+D`),
+  `input.confirmClear` (`Ctrl+C`), `input.confirmInterrupt` (`Esc`); `tui.titlePrefix`; `live.sleepPrevention`;
+  prompt-editor redo (`Ctrl+^`); `eval.envPassthrough.{names,prefixes}`; `lsp.{projectConfig,localBinaries,workspaceDiagnostics}`;
+  `PI_DISABLE_TIMEOUT_BUILTIN`; `omp wm-bench` & `omp size-bench`; `local/gigaam-multilingual-v2` dictation (21
+  languages, `#21425`) and multilingual local Whisper auto-language detection (`#17409`); bash traces trim old
+  replay records (`#21490`) and flag truncated tails (`#18250`); dotfile repos load `AGENTS.md`/`CLAUDE.md`
+  (`#21590`).
+
+### Package-side impact (preview)
+
+- **1 of 5 local patches touches a changed upstream file:** `packages/coding-agent/scripts/compile-binary.ts`
+  (`+19/-1` lines in `b90846d..95ebe3e`, touched by `skip-native-embed-for-aur.patch`). The other 4 patches
+  (`external-relay-extension-for-aur.patch`, `relative-json-asset-paths.patch`,
+  `tree-sitter-no-strict-aliasing.patch`, `use-system-opus-pcre2.patch`) have zero upstream diff on their target
+  files. Verify and regenerate all patches via the snapshot chain before building.
+
+---
+
 ## 2026-12-02 — 19.2.1.r1112.g49dc75e → 19.4.1.r122.gb90846d (2,111 commits)
 
 Upstream window `49dc75e..b90846d`: covers the remaining **161 commits** of **v19.3.0** (2026-11-29; ~87% of
