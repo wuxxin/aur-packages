@@ -1,0 +1,53 @@
+# Maintainer: Wuxxin <wuxxin@gmail.com>
+
+pkgname=dagu
+pkgver=2.28.1
+pkgrel=1
+pkgdesc="Lightweight, self-contained workflow engine and DAG scheduler with Web UI and MCP server"
+arch=('x86_64')
+url="https://github.com/dagucloud/dagu"
+license=('GPL-3.0-only')
+depends=('glibc')
+makedepends=('go' 'nodejs' 'pnpm')
+source=("${pkgname}-${pkgver}.tar.gz::${url}/archive/refs/tags/v${pkgver}.tar.gz")
+sha256sums=('af0d4342b484550e6a2d0a4fcc99dc4c0a15757575b71ef23d5d52189901de0e')
+
+prepare() {
+    cd "${srcdir}/${pkgname}-${pkgver}"
+    export GOPATH="${srcdir}/gopath"
+    go mod download -modcacherw
+    cd ui
+    pnpm install --frozen-lockfile
+}
+
+build() {
+    cd "${srcdir}/${pkgname}-${pkgver}"
+
+    # Build embedded Web UI assets
+    pushd ui >/dev/null
+    NODE_OPTIONS="--max-old-space-size=8192" pnpm build
+    popd >/dev/null
+    rm -f internal/service/frontend/assets/*
+    cp -r ui/dist/* internal/service/frontend/assets/
+
+    # Build Go binary with Arch PIE/RELRO flags
+    export GOPATH="${srcdir}/gopath"
+    export CGO_CPPFLAGS="${CPPFLAGS}"
+    export CGO_CFLAGS="${CFLAGS}"
+    export CGO_CXXFLAGS="${CXXFLAGS}"
+    export CGO_LDFLAGS="${LDFLAGS}"
+    export GOFLAGS="-buildmode=pie -trimpath -mod=readonly -modcacherw"
+    go build -ldflags "-linkmode external -s -w -X main.version=${pkgver}" -o "${pkgname}" ./cmd
+}
+
+package() {
+    cd "${srcdir}/${pkgname}-${pkgver}"
+    install -Dm755 "${pkgname}" "${pkgdir}/usr/bin/${pkgname}"
+    install -Dm644 LICENSE "${pkgdir}/usr/share/licenses/${pkgname}/LICENSE"
+    install -Dm644 README.md README_SCHEMA.md CONTRIBUTING.md llms.txt \
+        -t "${pkgdir}/usr/share/doc/${pkgname}"
+    if [[ -d skills/dagu ]]; then
+        install -d "${pkgdir}/usr/share/doc/${pkgname}/skills/dagu"
+        cp -r --no-preserve=ownership skills/dagu/. "${pkgdir}/usr/share/doc/${pkgname}/skills/dagu/"
+    fi
+}

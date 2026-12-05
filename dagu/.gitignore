@@ -1,0 +1,7 @@
+*.tar*
+*.pkg.tar*
+pkg/
+src/
+.BUILDINFO
+.PKGINFO
+.MTREE
