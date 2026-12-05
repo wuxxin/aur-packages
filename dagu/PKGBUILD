@@ -2,7 +2,7 @@
 
 pkgname=dagu
 pkgver=2.28.1
-pkgrel=1
+pkgrel=2
 pkgdesc="Lightweight, self-contained workflow engine and DAG scheduler with Web UI and MCP server"
 arch=('x86_64')
 url="https://github.com/dagucloud/dagu"
@@ -23,10 +23,18 @@ prepare() {
 build() {
     cd "${srcdir}/${pkgname}-${pkgver}"
 
-    # Build embedded Web UI assets
+    # Build embedded Web UI assets.
+    # Create a temporary .git boundary so Tailwind v4's Oxide scanner does not walk
+    # up into a parent packaging repo's .gitignore (which ignores `src/`) and skip ui/src/.
+    mkdir -p .git
     pushd ui >/dev/null
     NODE_OPTIONS="--max-old-space-size=8192" pnpm build
     popd >/dev/null
+    rmdir .git 2>/dev/null || true
+    if ! grep -qE '\.flex[[:space:]]*\{' ui/dist/bundle.js; then
+        echo "ERROR: Tailwind utilities missing from ui/dist/bundle.js" >&2
+        return 1
+    fi
     rm -f internal/service/frontend/assets/*
     cp -r ui/dist/* internal/service/frontend/assets/
 
