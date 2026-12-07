@@ -9,7 +9,7 @@
 # Contributor: Christer Edwards <christer.edwards@gmail.com>
 
 pkgname=salt
-pkgver=3008.5
+pkgver=3008.6
 pkgrel=1
 pkgdesc='Portable, distributed, remote execution and configuration management system'
 arch=('any')
@@ -70,7 +70,7 @@ source=(
     salt.logrotate
     httprequests.patch
 )
-sha256sums=('0259deafd601d783721e5aa8ed10677d8c4d6cc12f5de17499af71590d593315'
+sha256sums=('3b26016f30403f2f9cd6b79f67983e908cba8958e7ecca1c037fde1299e6f26f'
             'abecc3c1be124c4afffaaeb3ba32b60dfee8ba6dc32189edfa2ad154ecb7a215'
             '6a8bd4bd183b328d4a6a2b14ec79ee01fc1566b418fb13daa38d62269afb9ea5')
 
