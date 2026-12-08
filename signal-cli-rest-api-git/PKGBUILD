@@ -1,7 +1,7 @@
 # Maintainer: Wuxxin <wuxxin@gmail.com>
 
 pkgname=signal-cli-rest-api-git
-pkgver=0.101.pre.r1.gebb7c1d
+pkgver=0.102.r6.g8463a58
 pkgrel=1
 pkgdesc="A small REST API around signal-cli (GIT version with patches for unix socket, token auth and polling support)"
 arch=('x86_64' 'aarch64')
@@ -22,8 +22,8 @@ source=(
 sha256sums=('SKIP'
             'f56566ef6c1138fc2cf1a789b7c1b49c63c9a5831368a3ca5468de6844d78c80'
             '5afee6b15cc9c2396cf723210ca821526e8fc23a8b239f0d4f24716542db58a1'
-            '7e988f68b95ea0b6f555c040b41ea53ed456e2077804f5e6b96dd6990f8182e9'
-            'da2e290d9867fbe8b5cc9756378f4a99f260b4443bb9509ca1a80c7d01b3dfce')
+            '2c3dd3f8683f8e78dab29f5b7a3af0f9c002430a52752e4f3bd171b4c2a7e18c'
+            'f97150e1bb979b8717c8328ef34ae8ed28587e093cecfea2c9e91eaa5fd45fc1')
 
 pkgver() {
     cd "${srcdir}/${pkgname}"

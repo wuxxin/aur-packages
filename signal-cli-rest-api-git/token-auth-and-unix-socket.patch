@@ -1,11 +1,11 @@
 diff --git a/src/client/client.go b/src/client/client.go
-index 4f82acb..167d54f 100644
+index 8535c8b..871479a 100644
 --- a/src/client/client.go
 +++ b/src/client/client.go
-@@ -443,7 +443,14 @@ func (s *SignalClient) Init(maxRetries int) error {
+@@ -486,7 +486,14 @@ func (s *SignalClient) Init(maxRetries int) error {
  		tcpPortsNumberMapping := s.jsonRpc2ClientConfig.GetTcpPortsForNumbers()
  		for number, tcpPort := range tcpPortsNumberMapping {
- 			s.jsonRpc2Clients[number] = NewJsonRpc2Client(s.signalCliApiConfig, number)
+ 			s.jsonRpc2Clients[number] = NewJsonRpc2Client(s.signalCliApiConfig, number, s.jsonRpcReceiveMode)
 -			err := s.jsonRpc2Clients[number].Dial("127.0.0.1:"+strconv.FormatInt(tcpPort, 10), maxRetries)
 +			var dialAddr string
 +			socketPath, err := s.jsonRpc2ClientConfig.GetSocketPathForNumber(number)
@@ -19,11 +19,11 @@ index 4f82acb..167d54f 100644
  				return err
  			}
 diff --git a/src/client/jsonrpc2.go b/src/client/jsonrpc2.go
-index a20c64d..4468ff1 100644
+index 9b9a5fd..2d8a8e7 100644
 --- a/src/client/jsonrpc2.go
 +++ b/src/client/jsonrpc2.go
-@@ -7,7 +7,9 @@ import (
- 	"errors"
+@@ -8,7 +8,9 @@ import (
+ 	"fmt"
  	"net"
  	"net/http"
 +	"os"
@@ -32,7 +32,7 @@ index a20c64d..4468ff1 100644
  	"sync"
  	"time"
  
-@@ -82,12 +84,23 @@ func NewJsonRpc2Client(signalCliApiConfig *utils.SignalCliApiConfig, number stri
+@@ -98,12 +100,23 @@ func NewJsonRpc2Client(signalCliApiConfig *utils.SignalCliApiConfig, number stri
  
  func (r *JsonRpc2Client) Dial(address string, maxRetries int) error {
  	var err error
@@ -59,10 +59,18 @@ index a20c64d..4468ff1 100644
  			continue
  		}
 diff --git a/src/main.go b/src/main.go
-index ede0cc1..1840208 100644
+index be9f6b7..ecf47ff 100644
 --- a/src/main.go
 +++ b/src/main.go
-@@ -93,6 +93,29 @@ func main() {
+@@ -1,6 +1,7 @@
+ package main
+ 
+ import (
++	"crypto/subtle"
+ 	"encoding/json"
+ 	"flag"
+ 	"io/ioutil"
+@@ -94,6 +95,29 @@ func main() {
  
  	router.Use(gin.Recovery())
  
@@ -81,7 +89,7 @@ index ede0cc1..1840208 100644
 +			} else {
 +				token = c.Query("token")
 +			}
-+			if token != authToken {
++			if subtle.ConstantTimeCompare([]byte(token), []byte(authToken)) != 1 {
 +				c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "Unauthorized"})
 +				return
 +			}
@@ -93,7 +101,7 @@ index ede0cc1..1840208 100644
  	if _, err := strconv.Atoi(port); err != nil {
  		log.Fatal("Invalid PORT ", port, " set. PORT needs to be a number")
 diff --git a/src/utils/config.go b/src/utils/config.go
-index 9163b2c..cc66cc8 100644
+index 4c1b6bb..5e4fb6e 100644
 --- a/src/utils/config.go
 +++ b/src/utils/config.go
 @@ -10,7 +10,8 @@ import (

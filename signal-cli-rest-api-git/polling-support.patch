@@ -1,8 +1,8 @@
 diff --git a/src/api/api.go b/src/api/api.go
-index 210660b..c30d9b3 100644
+index 8bb0671..474176a 100644
 --- a/src/api/api.go
 +++ b/src/api/api.go
-@@ -701,7 +701,7 @@ func (a *Api) Receive(c *gin.Context) {
+@@ -716,7 +716,7 @@ func (a *Api) Receive(c *gin.Context) {
  		return
  	}
  
@@ -12,10 +12,10 @@ index 210660b..c30d9b3 100644
  		if err != nil {
  			c.JSON(400, Error{Msg: err.Error()})
 diff --git a/src/client/client.go b/src/client/client.go
-index 18d9049..4f82acb 100644
+index 03c0442..8535c8b 100644
 --- a/src/client/client.go
 +++ b/src/client/client.go
-@@ -1034,7 +1034,23 @@ func (s *SignalClient) SendV2(number string, message string, recps []string, bas
+@@ -1083,7 +1083,23 @@ func (s *SignalClient) SendV2(number string, message string, recps []string, bas
  
  func (s *SignalClient) Receive(number string, timeout int64, ignoreAttachments bool, ignoreStories bool, ignoreAvatars bool, ignoreStickers bool, maxMessages int64, sendReadReceipts bool) (string, error) {
  	if s.signalCliMode == JsonRpc {
@@ -25,9 +25,9 @@ index 18d9049..4f82acb 100644
 +			return "", err
 +		}
 +		msgs := jsonRpc2Client.Receive()
-+		
++
 +		// Convert to list of params (the actual signal message data)
-+		results := make([]json.RawMessage, 0)
++		results := make([]json.RawMessage, 0, len(msgs))
 +		for _, msg := range msgs {
 +			results = append(results, msg.Params)
 +		}
@@ -41,28 +41,28 @@ index 18d9049..4f82acb 100644
  		command := []string{"--config", s.signalCliConfig, "--output", "json", "-a", number, "receive", "-t", strconv.FormatInt(timeout, 10)}
  
 diff --git a/src/client/jsonrpc2.go b/src/client/jsonrpc2.go
-index 94307cd..a20c64d 100644
+index 0fd0093..9b9a5fd 100644
 --- a/src/client/jsonrpc2.go
 +++ b/src/client/jsonrpc2.go
-@@ -65,6 +65,8 @@ type JsonRpc2Client struct {
- 	receivedMessagesMutex    sync.Mutex
- 	receivedResponsesMutex   sync.Mutex
- 	address                  string
-+	messageBuffer            []JsonRpc2ReceivedMessage
-+	bufferSize               int
+@@ -78,6 +78,8 @@ type JsonRpc2Client struct {
+ 	receivedResponsesMutex    sync.Mutex
+ 	receiveSubscriptionsMutex sync.Mutex
+ 	address                   string
++	messageBuffer             []JsonRpc2ReceivedMessage
++	bufferSize                int
  }
  
- func NewJsonRpc2Client(signalCliApiConfig *utils.SignalCliApiConfig, number string) *JsonRpc2Client {
-@@ -73,6 +75,8 @@ func NewJsonRpc2Client(signalCliApiConfig *utils.SignalCliApiConfig, number stri
- 		number:                   number,
- 		receivedResponsesById:    make(map[string]chan JsonRpc2MessageResponse),
+ func NewJsonRpc2Client(signalCliApiConfig *utils.SignalCliApiConfig, number string, jsonRpcReceiveMode JsonRpcReceiveMode) *JsonRpc2Client {
+@@ -89,6 +91,8 @@ func NewJsonRpc2Client(signalCliApiConfig *utils.SignalCliApiConfig, number stri
  		receivedMessagesChannels: make(map[string]chan JsonRpc2ReceivedMessage),
+ 		receiveSubscriptions:     make(map[string]*receiveSubscription),
+ 		accountsByChannelUuid:    make(map[string]string),
 +		messageBuffer:            make([]JsonRpc2ReceivedMessage, 0),
 +		bufferSize:               100,
  	}
  }
  
-@@ -256,6 +260,14 @@ func (r *JsonRpc2Client) ReceiveData(number string, receiveWebhookUrl string) {
+@@ -286,6 +290,14 @@ func (r *JsonRpc2Client) ReceiveData(number string, receiveWebhookUrl string) {
  					log.Error("Couldn't post data to webhook: ", err)
  				}
  			}
@@ -77,9 +77,9 @@ index 94307cd..a20c64d 100644
  		}
  
  		var resp2 JsonRpc2MessageResponse
-@@ -292,3 +304,11 @@ func (r *JsonRpc2Client) RemoveReceiveChannel(channelUuid string) {
- 	delete(r.receivedMessagesChannels, channelUuid)
- 	r.receivedMessagesMutex.Unlock()
+@@ -409,3 +421,11 @@ func (r *JsonRpc2Client) RemoveReceiveChannel(channelUuid string) {
+ 		}
+ 	}
  }
 +
 +func (r *JsonRpc2Client) Receive() []JsonRpc2ReceivedMessage {
