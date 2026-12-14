@@ -1,0 +1,25 @@
+pkgbase = xberg
+	pkgdesc = High-performance document intelligence CLI (PDF, Office, HTML, email, archives, Tesseract OCR)
+	pkgver = 1.5.5
+	pkgrel = 1
+	url = https://github.com/xberg-io/xberg
+	arch = x86_64
+	license = MIT
+	makedepends = cargo
+	makedepends = clang
+	makedepends = cmake
+	makedepends = pkgconf
+	makedepends = rust
+	depends = glibc
+	depends = leptonica
+	depends = libgcc
+	depends = libheif
+	depends = libstdc++
+	depends = tesseract
+	optdepends = tesseract-data-eng: English OCR language data
+	optdepends = tesseract-data-deu: German OCR language data
+	options = !lto
+	source = xberg-1.5.5.tar.gz::https://github.com/xberg-io/xberg/archive/refs/tags/v1.5.5.tar.gz
+	sha256sums = b6a63b6ea84e3cada981f972e3f4cc3655f28b92de6586560247f7db1e22c96b
+
+pkgname = xberg

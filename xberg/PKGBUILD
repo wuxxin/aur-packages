@@ -1,0 +1,47 @@
+# Maintainer: Wuxxin <wuxxin@gmail.com>
+pkgname=xberg
+pkgver=1.5.5
+pkgrel=1
+pkgdesc="High-performance document intelligence CLI (PDF, Office, HTML, email, archives, Tesseract OCR)"
+arch=('x86_64')
+url="https://github.com/xberg-io/xberg"
+license=('MIT')
+depends=('glibc' 'leptonica' 'libgcc' 'libheif' 'libstdc++' 'tesseract')
+optdepends=(
+    'tesseract-data-eng: English OCR language data'
+    'tesseract-data-deu: German OCR language data'
+)
+makedepends=('cargo' 'clang' 'cmake' 'pkgconf' 'rust')
+options=('!lto')
+source=("$pkgname-$pkgver.tar.gz::https://github.com/xberg-io/xberg/archive/refs/tags/v$pkgver.tar.gz")
+sha256sums=('b6a63b6ea84e3cada981f972e3f4cc3655f28b92de6586560247f7db1e22c96b')
+
+prepare() {
+    cd "$srcdir/$pkgname-$pkgver"
+    export RUSTUP_TOOLCHAIN=stable
+    export CARGO_HOME="$srcdir/.cargo-home"
+    cargo fetch --locked --target "$(rustc -vV | sed -n 's/host: //p')"
+}
+
+build() {
+    cd "$srcdir/$pkgname-$pkgver"
+    export RUSTUP_TOOLCHAIN=stable
+    export CARGO_HOME="$srcdir/.cargo-home"
+    export CARGO_TARGET_DIR=target
+    # aws-lc-sys fails to link under lld when Arch CFLAGS/CXXFLAGS inject LTO or -O2 into jitterentropy.
+    unset CFLAGS CXXFLAGS
+
+    # Build lean native CLI with pure-Rust formats + system-linked Tesseract OCR (no ONNX/GPU blobs).
+    cargo build \
+        --release \
+        --frozen \
+        -p xberg-cli \
+        --no-default-features \
+        --features "formats,analysis,core-cli,html,ocr,redaction,xberg/tesseract-dynamic"
+}
+
+package() {
+    cd "$srcdir/$pkgname-$pkgver"
+    install -Dm755 "target/release/xberg" "$pkgdir/usr/bin/xberg"
+    install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}
