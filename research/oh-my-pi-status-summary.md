@@ -50,6 +50,168 @@ Run from `submodules/aur-packages/` (steps 1–2) and `submodules/aur-packages/o
 
 ---
 
+## 2026-12-15 — 19.4.3.r0.g95ebe3e → 19.6.1.r137.g53f784a (+2,983 commits)
+
+Upstream window `95ebe3e..53f784a`: spans **v19.4.4**–**v19.4.6** (+719 commits), **v19.4.7**–**v19.4.8** (intermediate
+releases prior to the 7-day raw dump), **v19.4.9** through **v19.6.1** (2026-12-08 – 2026-12-14), and **137 unreleased
+commits** on `main` (`v19.6.1..53f784a`). Curated for this system; raw upstream notes for `v19.4.9`–`main` live in
+[`oh-my-pi-status.md`](./oh-my-pi-status.md).
+
+### Breaking / architecture — needs action or audit on our side
+
+- **Bash `async` parameter, `bash.autoBackground.*` & `async.enabled` removed (`v19.4.10`):** `bash` no longer accepts
+  `async` (`cmd &` backgrounds immediately, including `nohup`/`disown`; `notify` watches output without backgrounding;
+  bash and eval share a 60 s foreground window). `async.enabled`, `bash.autoBackground.*`, `eval.autoBackground.*`, and
+  `bash.reapBackground` are removed; interactive sessions stop unregistered shell children on exit even under `nohup`
+  (use `setsid -f` for detached jobs; non-interactive sessions do not reap external children or expose `o2ctl services`).
+  **Action:** remove `bash.autoBackground` / `eval.autoBackground` from `omp/agent/config.yml`, keep only
+  `async.widgets: false` in `omp/agent/lifeos-config.yml`, and update `async: true` guidance in
+  `LIFEOS_OMP_APPEND_SYSTEM.md`, `agents/orchestrator.md`, and `agents/task.md` to `cmd &`.
+- **`out://` mid-turn reply channel & `out.enabled` removed (`v19.6.1`):** Agents now reply in their final message.
+  **Action:** remove `out://` references from `omp/agent/config.yml` (`toolInterceptor` evalWrite rule),
+  `LIFEOS_OMP_APPEND_SYSTEM.md`, and `agents/orchestrator.md`.
+- **Stable prompt prefix replaces `provider.appendOnlyContext` & `AppendOnlyContextManager` (`Unreleased on main`):**
+  Every session now keeps its system prompt and tool specs pinned across turns by default; `provider.appendOnlyContext`
+  is dropped on load, `system-prompt-digest` entries become `committed-head`, and `AppendOnlyContextManager` /
+  `InheritedToolDescriptions` are replaced by `Agent.commitWireTools()` / `WireTools`. Mid-conversation edits
+  (settings, skills, MCP servers, `/reload-plugins`) notify the model and wait for the next cache cold-break/compaction
+  or `/refresh` unless `context.applyToolChangesImmediately` is set.
+- **Model presets decoupled from `modelRoles` (`v19.6.1`, `#22741`):** `/modelpreset switch` sets `modelPreset` rather
+  than overwriting `modelRoles`, and sessions track their preset by name (`null` unsets a role; omitted roles fall back
+  to `modelRoles`; `--config` takes precedence). Session-local overrides to preset roles or `defaultThinkingLevel` warn
+  until `/modelpreset save` (fixes cross-session preset leakage). Audit `omp/agent/config.yml` and `lifeos-config.yml`
+  `--config` layering.
+- **Additive `disabledExtensions`, extension handler scoping & edit/read/subagent shifts (`v19.4.9` – `v19.6.1`):**
+  - Project/`--config` `disabledExtensions` now appends to the global list (`disabledExtensions: []` clears; new
+    `enabledExtensions` re-enables; SDK `cfgDisabledExtensions` is read-only — write `cfgDisabledExtensionList`,
+    `v19.4.11`, `#22389`).
+  - Extension widgets and `onTerminalInput` listeners are conversation-scoped and must re-register in `session_switch`
+    on `/new`, `/resume`, `ctx.newSession`, or `ctx.switchSession` (`v19.4.10`, `#22277`).
+  - Default edit mode is now `sloppy` (`@@:open path`, `@@:find`/`@@:rep`/`@@:repn`, `@@:before`/`@@:after`, unknown
+    `@@:` headers rejected, `v19.5.0`, `Unreleased`); `encourageEdits` is removed (`v19.4.9`); `read`'s `rev` parameter
+    is removed in favor of `git://show/<rev>:<path>` (`v19.6.0`); `@mcp:` / `mention.mcp` rename to `@int:` /
+    `mention.integration` (`v19.5.0`); subagents now edit a shared working tree validated once per wave (`v19.6.1` —
+    audit `agents/orchestrator.md`).
+- **RPC, SDK, daemon & native API breaks (`v19.4.4` – `Unreleased on main`):**
+  - **RPC stdout spool 128 MiB cap & 30 s shutdown deadline (`v19.4.4`, `#21437`):** Exceeding 128 MiB undelivered
+    stdout or stalling >30 s on shutdown exits `1`; ensure `omp-rpc` / `peers-mcp` clients drain stdout to EOF.
+  - **RPC OAuth & approval typing:** Masked RPC login prompts raise `OAuthError` (`kind: "configuration"`, `v19.4.4`,
+    `#21556`); RPC `select` prompts for tool approvals include `approval: true` (`v19.5.1`, `#22046`, `#22406`) — audit
+    `src/mypai/rpc/` alongside `tool_approval_requested`.
+  - **Removed/replaced internals:** `getSessionOwnersDir()` removed (`v19.5.0`, daemon tracks live ownership);
+    `DesktopCapabilities.displayCount` optional (`v19.4.5`, `#19618`); `DesktopSession.axQuery` replaced by `axFind`
+    (`Unreleased`); `PipeStreamInfo.kind` replaces `file` (`v19.4.10`); `@oh-my-pi/pi-utils/xml` removed in favor of
+    `Bun.XML.parse` (`v19.4.10`); `TempDir.create()` drops `@` prefix (`v19.4.9`); `StreamOptions.relocateDemotedReasoning`
+    removed (`v19.5.0`).
+  - **Provider retirements & signed updates:** Yolo-Auto (2026-12-18) and Inception (after 2026-12-28) retire; OpenCode
+    Zen renames to OpenCode Console; Umans AI flat plans & retired OpenRouter/Ollama-Cloud models removed; `omp update`
+    and automatic WebKit installs verify signed manifests (`v19.4.11`, `v19.5.0`, `#22419`, `#22420`, requiring `openssl`
+    on Linux).
+
+### Hooks-bridge, RPC, daemon & local-router notes
+
+- **Extensions, hooks & subagent isolation (`v19.4.4` – `Unreleased on main`):**
+  - `session.compacting` handlers merge cleanly (`context` arrays concatenate, `preserveData` shallow-merges, `prompt`
+    takes last setter, `v19.4.4`, `#20004`, `#21546`); failed memory context resets no longer silence new sessions
+    (`#21762`).
+  - Extensions gain `ctx.startAsyncJob()` (`v19.4.9`, `#20785`), `ctx.startAgent()` with `agent://`/`history://`/Agent
+    Hub/RPC `steer_subagent` & `cancel_subagent` integration (`#20818`), `ctx.ui.searchSelect` with RPC/ACP dialog
+    fallback (`v19.6.1`), select option `icon`s (`Unreleased`), and external `credentials` sources (`v19.4.10`).
+  - `ctx.sessionModes` is `undefined` inside advisors and `mode_changed` ignores `busy` on resume (`v19.4.10`);
+    `onTurnEnd` receives `continuesTurn` (`v19.5.1`, `#22363`); `Agent.setOnModelCallDispatch()` fires post-gate
+    (`Unreleased`).
+  - Subagent controls: `skills` allowlist (`v19.4.4`, `#21665`), `mcp:` allowlist / `task.agentMcp` (`v19.4.9`, `#8599`),
+    `task.agentCacheRetentionOverrides` (`v19.4.10`, `#22154`), `task.maxIdleAgents` (default 16, `v19.4.10`; woken
+    subagents preserve hidden skills, `#22610`), and `task.pendingJobs` (`handoff` vs `block`, `v19.4.9`).
+  - Bash & env hygiene: saved bash results strip expanded program arguments so secret-tool tokens stay out of
+    session transcripts (`v19.6.0`, `#22555`); `eval` runs `o2ctl` and per-call `{ signal }` cancellations (`v19.5.1`,
+    `#22369`, `Unreleased`); bash-launched Python hides OMP's internal hook module and honors `.venv/bin/python`
+    (`v19.4.10`, `#22309`, `#22316`); pre-forked warm Python cuts bash `python` startup to ms (`PI_DISABLE_WARM_PYTHON=1`
+    opts out, `v19.4.9`); hook/eval caches move to `$XDG_CACHE_HOME/omp/cache` (`#22145`).
+- **RPC, ACP, Python `omp-rpc` SDK & `agent://` mesh (`v19.4.4` – `Unreleased on main`):**
+  - `sdk/python/omp-rpc`: `RpcClient.send_ui_data()` accepts `bool` (`<booldeck>`, `v19.4.4`).
+  - RPC / headless controls: `advisor_catchup_start`/`advisor_catchup_end` events (`v19.4.10`); `omp collab list --json`
+    exposes `inputKind` (`approval`|`ask`|`dialog`, `#22028`); print/RPC/ACP/SDK runs skip background widget/title LLM
+    calls unless `async.widgets: true` (`v19.4.9`, `#22063`); `omp -p --output-schema <json|path>` enforces strict JSON
+    (`v19.5.1`, `#22397`); `-p --wait-async` awaits finite-timeout shell jobs (`#22422`); worker-thread subagents shut
+    down cleanly in `-p` (`v19.6.0`, `#22629`).
+  - ACP reliability: permission cards tied to tool calls (`#21473`), bounded cancel waits (`#21525`), `tool_call` edit
+    line locations (`#22551`), live retry notifications (`#22172`), `plan` role restore (`#22112`, `#22426`), and
+    on-disk rule/context reload per `session/new|load|fork` (`#22627`).
+  - `agent://` & `history://` mesh: `agent://` reporting and wake-up fixes (`v19.4.6` `#21945`–`#21947`, `#21739`,
+    `#21806`, `#22348`, `#22353`); chips require explicit `agent://`/`proc://` URIs (`Unreleased`); `history://` omits
+    alien reasoning (`v19.4.9`), includes pre-compaction turns (`Unreleased`), adds `?detail=brief,user:full` overrides,
+    and fixes `history://current` params (`#22441`); `@` completion deduplicates peers (`Unreleased`) and finds
+    cross-project live sessions (`v19.4.10`); extension/SDK subagents persist in parent custom storage (`#22327`).
+- **Daemon, `daemon.sock`, auth-broker & `agent.db` (`v19.4.4` – `Unreleased on main`):**
+  - `spawnBreakaway` double-forks on Linux (`v19.6.0`, `#22618`), preventing process-tree supervisors from killing the
+    shared `omp` daemon on single-session exit; `daemon.sock` `EACCES`/`EPERM` fails fast (`#21720`); named bash
+    services inherit the requesting project's `.env` and honor `OMP_DAEMON_IDLE_GRACE_MS` (`#22264`); daemon `upgrade`
+    distinguishes `no-exe`|`not-newer`|`busy` with backoff (`#21943`); `omp read proc://` reconnects to older daemons
+    (`#22111`); `omp mv` coordinates live session moves (`v19.5.0`) and `omp gc --archive` skips active sessions
+    (`#22121`).
+  - `agent.db` & `auth-broker`: `SqliteAuthCredentialStore` releases SQLite write locks before keyring prompts
+    (`#21953`), `CredentialPool.poll()` serializes reloads (`#22632`), vault key startup false warnings are fixed
+    (`#22606`), concurrent sessions don't revoke brokered OAuth tokens (`v19.4.9`), `omp auth-broker` tracks client
+    versions (`#19592`), `omp auth-gateway serve` resolves `@<role>` selectors (`v19.4.9`), forwards `models.yml` headers
+    for judges (`v19.6.0`), and accepts 32 MiB compressed Spotlight payloads (`v19.4.10`).
+- **Local router (`llama.cpp` / OpenAI-compatible), Mnemopi, Hindsight & MCP (`v19.4.4` – `Unreleased on main`):**
+  - **Local `llama.cpp` / OpenAI-compatible router:** Thinking probes settle on plain requests on HTTP 500 (`#21656`) or
+    template `reasoning_effort` collisions (`#21672`); `models.yml` honors flat `context_window` (`#21581`),
+    `compat.extraBody` for image gen/edit (`#22140`), `compat.uncachedInstructions: false` (`#22716`),
+    `compat.signingEndpoint: true` (`#21933`), and `fallbackImageCountBudget` (`#20477`). Chat Completions / Ollama
+    deduplicate native vs inline thinking (`v19.6.0`) and fix Qwen-Coder tool-call XML/Hermes parsing (`#22359`);
+    side requests forward parent `session-id` for sticky prompt-cache hits (`#22582`, `#22717`); `x-should-retry: false`
+    jumps straight to fallbacks (`#22735`) and sessions return to primary after cooldown (`#22363`); local ONNX title
+    model initialization fixed (`v19.4.11`).
+  - **Mnemopi & Hindsight:** Qwen3/Harrier dense recall threshold lowered from `0.65` to `0.5` (overridable via
+    `mnemopi.denseMinCosine` / `MNEMOPI_DENSE_MIN_COSINE`, `v19.5.1`, `#21805` — directly affects `qwen3-embedding` in
+    `omp/agent/config.yml`); faster short-query recall embeddings (`#22355`); fixed turn-1 `omp -p`/RPC mnemopi recall
+    (`#22729`) and `/skill:<name>` query extraction (`#22543`); 15 min `INFER_EMBED_INIT_TIMEOUT_MS` reaper (`#21552`);
+    CUDA `onnxruntime-node` skipped (`#21740`). Hindsight adds `hindsight.conversationTags` (`#22282`) and crash-safe
+    final-turn retry (`#22024`).
+  - **MCP:** Fixed `properties` param schema crash (`#22536`), bash `cd` with path-named MCP args (`#22738`), mounted
+    `--help` / `"x-omp-path": "cwd"` (`#22234`), live cross-session OAuth token pickup (`#22632`), refresh scopes
+    (`#22631`), expired-credential warnings (`#22633`), SDK v2 probing (`#21673`), and Streamable HTTP notifications
+    (`#21699`).
+
+### Interactive / user-facing highlights
+
+- **Session tree, rewind, fork & imports (`v19.4.5` – `v19.6.1`):** `/tree` Branches graph (`Alt+B`), `/resume` folded
+  families (`Alt+E`), and Tern's side-by-side `/rewind` branch map with flat lane capping (`v19.4.5`, `v19.4.11`,
+  `v19.5.0`); Esc before first output withdraws prompt to editor (`v19.5.1`); fast long-session `/fork` and resume
+  (`v19.6.1`); instant `/switch` / `Alt+P` deferring compaction (`v19.6.0`); `/modelpreset clear` (`v19.6.1`);
+  `--from-agy` / `/resume @agy` (`v19.4.11`, `#22386`) and `omp session import-claude` (`#22184`).
+- **Compaction, git URIs & diagnostics (`v19.4.4` – `Unreleased on main`):** Idle compaction (`compaction.idleEnabled`,
+  200K) and Claude `cacheKeepalive` default on (`v19.5.0`); `/handoff --local` offline briefs (`v19.5.0`); `/refresh`
+  (`Unreleased`); `providers.anthropic.dumpRefusals` (`v19.5.0`); `git://status`, `git://log`, `git://show/<rev>:<path>`,
+  and `git://` diff ranges (`v19.5.1`, `v19.6.0`); `/debug request`, `/debug <tool>`, 20 s stalled-request timelines
+  (`v19.4.9`), `dev.perfSampling` / `/perf` (`v19.4.10`), `wait.watchdog` (`v19.6.1`), and `omp spot` /
+  `omp render-system` (`v19.4.10`).
+- **Tern, TUI, Kitty & rich Markdown (`v19.4.9` – `Unreleased on main`):** Callouts, details, tabs, columns, cards,
+  timelines, stat tiles, trees, line-highlighted diffs, clickable `file:line` and commit chips (`v19.6.1`, `Unreleased`);
+  auto-charts (heatmaps, scorecards, treemaps, scatter, Sankey, `v19.4.9`); Kitty/Ghostty `t=f` blob-file image
+  transport (`PI_NO_KITTY_FILES=1`, `Unreleased`) and non-blocking resize/scrollback (`Unreleased`); live `/tan` tangent
+  cards (`v19.5.0`), Work Tape per-program breakdown (`v19.4.9`), `display.usage.items` (`v19.6.0`),
+  `display.stepSummaries` (`v19.4.11`), and `/precise` verification mode (`v19.6.0`, `v19.6.1`).
+- **Linux, Wayland/X11, browser & input hygiene (`v19.4.4` – `Unreleased on main`):** Wayland screen-share stays open
+  120 s on Hyprland/wlroots (`v19.4.5`, `#19615`); X11/Wayland `scroll` normalized to pixels (`Unreleased`), Linux
+  Qt/disabled-control `press()`/`setValue()` fixes (`#22650`), X11 pointer/focus fixes (`#22379`, `#22651`), and scoped
+  window capture/canvases/AX deltas (`Unreleased`); multi-session shared Chrome relay & Helium support (`v19.4.9`,
+  `v19.4.10`); `read` auto-converting extensionless PDF/Office URLs (`Unreleased`), `glob` `!exclusion` globs
+  (`Unreleased`), `usage.refreshInterval` (`#21208`), and reduced false-positive pasted secret warnings (`v19.4.6` –
+  `Unreleased`).
+
+### Package-side changes this iteration
+
+- **Built `oh-my-pi-git-19.6.1.r137.g53f784a-1-x86_64.pkg.tar.zst` (159.0 MiB) at `53f784a5701`:** All 5 patches
+  (`tree-sitter-no-strict-aliasing.patch`, `use-system-opus-pcre2.patch`, `skip-native-embed-for-aur.patch`,
+  `external-relay-extension-for-aur.patch`, `relative-json-asset-paths.patch`) applied cleanly with unchanged
+  checksums. Refreshed `.SRCINFO` to `19.6.1.r137.g53f784a`; `namcap` passed with 0 errors on both `PKGBUILD`
+  and `.pkg.tar.zst`.
+
+---
+
 ## 2026-12-04 — 19.4.1.r122.gb90846d → 19.4.3.r0.g95ebe3e (856 commits)
 
 Upstream window `b90846d..95ebe3e`: covers the remaining **728 commits** of **v19.4.2** (2026-12-03; ~14% of
