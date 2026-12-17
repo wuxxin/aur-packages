@@ -1,8 +1,8 @@
 diff --git a/engine/src/program/generate.cpp b/engine/src/program/generate.cpp
-index af2724f6a..89c576e57 100644
+index 1787ae98e8..1268972ef8 100644
 --- a/engine/src/program/generate.cpp
 +++ b/engine/src/program/generate.cpp
-@@ -18470,6 +18470,23 @@ int main(int argc, char** argv) {
+@@ -22710,6 +22710,23 @@ int main(int argc, char** argv) {
                  std::fflush(stdout);
                  continue;
              }

@@ -1,8 +1,8 @@
 diff --git a/engine/CMakeLists.txt b/engine/CMakeLists.txt
-index abe84993b..5f2d117a8 100644
+index 11147c71cb..6bfa02f7ff 100644
 --- a/engine/CMakeLists.txt
 +++ b/engine/CMakeLists.txt
-@@ -32,6 +32,26 @@ if(STRATA_ENABLE_SYCL)
+@@ -37,6 +37,26 @@ if(STRATA_ENABLE_SYCL)
    return()
  endif()
  add_compile_definitions(STRATA_VERSION="${PROJECT_VERSION}")
@@ -30,10 +30,10 @@ index abe84993b..5f2d117a8 100644
  # issue #31: release builds keep a PDB beside the exe (not shipped in it), so a minidump from a stalled engine can
  # be read back to the exact source line
 diff --git a/engine/src/program/generate.cpp b/engine/src/program/generate.cpp
-index af2724f6a..a50d0fa6b 100644
+index 8430c529ab..1787ae98e8 100644
 --- a/engine/src/program/generate.cpp
 +++ b/engine/src/program/generate.cpp
-@@ -3701,7 +3701,15 @@ int main(int argc, char** argv) {
+@@ -4082,7 +4082,15 @@ int main(int argc, char** argv) {
      // `strata --version` / `-V` (also `strata generate --version`): the version and nothing else, before any GPU is touched
      for (int i = 1; i < argc && i < 3; ++i) {
          if (std::strcmp(argv[i], "--version") == 0 || std::strcmp(argv[i], "-V") == 0) {

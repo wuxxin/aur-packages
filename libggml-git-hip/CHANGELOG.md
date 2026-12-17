@@ -1,6 +1,6 @@
 # Curated changes — what each update window means for this system
 
-Consumer-facing digest of upstream deltas between two `libggml-git-hip` builds, filtered to what is actionable on **this system**: an Arch Linux x86_64 workstation with two AMD RDNA GPUs (gfx1030 + gfx1100) driven by the HIP backend (Vulkan as fallback), running this package suite as local inference services — whisper/parakeet ASR, qwen3-tts TTS, stable-diffusion image gen, acestep music, llama-server embedding/rerank workloads. The Qwen3.8-Flash-Next MoE engine is Strata, served via `strata serve`; its update windows live in [../strata-engine-git-hip/CHANGELOG.md](../strata-engine-git-hip/CHANGELOG.md). Other mypai infrastructure (service control scripts, benchmarks, docs) should read this file for features to adopt and breaking changes; it deliberately contains no hostnames or personal paths — "this system" means the deployment described above.
+Consumer-facing digest of upstream deltas between two `libggml-git-hip` builds, filtered to what is actionable on **this system**: an Arch Linux x86_64 workstation with two AMD RDNA GPUs (gfx1030 + gfx1100) driven by the HIP backend (Vulkan as fallback), running this package suite as local inference services — whisper/parakeet ASR, qwen3-tts TTS, stable-diffusion image gen, acestep music, llama-server embedding/rerank workloads. The Qwen3.8-Flash-Next MoE engine is Strata, served via `strata serve`; its update windows live in [../research/strata-status-summary.md](../research/strata-status-summary.md). Other mypai infrastructure (service control scripts, benchmarks, docs) should read this file for features to adopt and breaking changes; it deliberately contains no hostnames or personal paths — "this system" means the deployment described above.
 
 ## Window: 2026-11-14 → 2026-11-18 (`12383.r1.g3549c27` → `12522.r0.g2cbfc3c`)
 
@@ -16,7 +16,7 @@ Pinned range per component:
 | llama-cpp-python / acestep.cpp | — | 0.3.37 bump + llama pin `a956a852c` (3); 4 commits |
 | qwen3-tts.cpp, parakeet.cpp | unchanged upstream | unchanged |
 
-Strata shipped as a split package in this window; its digest: [../strata-engine-git-hip/CHANGELOG.md](../strata-engine-git-hip/CHANGELOG.md).
+Strata shipped as a split package in this window; its digest: [../research/strata-status-summary.md](../research/strata-status-summary.md).
 
 ### Breaking / adopt now
 
@@ -45,7 +45,7 @@ Pinned range per component:
 | whisper.cpp | `6680804f9` | `ca19af244`, 4 commits — CI-only, functionally unchanged |
 | stable-diffusion.cpp / llama-cpp-python / acestep.cpp / qwen3-tts.cpp / parakeet.cpp / sdcpp-webui / libwebm | unchanged upstream | unchanged (0 commits) |
 
-Strata v0.2.15 → v0.2.16+4 moved out of this suite in this window; its digest: [../strata-engine-git-hip/CHANGELOG.md](../strata-engine-git-hip/CHANGELOG.md).
+Strata v0.2.15 → v0.2.16+4 moved out of this suite in this window; its digest: [../research/strata-status-summary.md](../research/strata-status-summary.md).
 
 ### Breaking / adopt now
 
