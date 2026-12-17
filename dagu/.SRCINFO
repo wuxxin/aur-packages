@@ -1,7 +1,7 @@
 pkgbase = dagu
 	pkgdesc = Lightweight, self-contained workflow engine and DAG scheduler with Web UI and MCP server
-	pkgver = 2.28.1
-	pkgrel = 2
+	pkgver = 2.29.2
+	pkgrel = 1
 	url = https://github.com/dagucloud/dagu
 	arch = x86_64
 	license = GPL-3.0-only
@@ -9,7 +9,7 @@ pkgbase = dagu
 	makedepends = nodejs
 	makedepends = pnpm
 	depends = glibc
-	source = dagu-2.28.1.tar.gz::https://github.com/dagucloud/dagu/archive/refs/tags/v2.28.1.tar.gz
-	sha256sums = af0d4342b484550e6a2d0a4fcc99dc4c0a15757575b71ef23d5d52189901de0e
+	source = dagu-2.29.2.tar.gz::https://github.com/dagucloud/dagu/archive/refs/tags/v2.29.2.tar.gz
+	sha256sums = 4772cca392e946007feb66551468fab57a44d004efe587dec5eb26b7f5659f3b
 
 pkgname = dagu

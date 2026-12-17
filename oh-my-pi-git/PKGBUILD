@@ -4,7 +4,7 @@
 pkgname=oh-my-pi-git
 _pkgname=oh-my-pi
 pkgver=19.6.1.r137.g53f784a
-pkgrel=1
+pkgrel=2
 pkgdesc="AI coding agent for the terminal — hash-anchored edits, optimized tool harness, LSP, Python SDK, browser extension, subagents, and more (git latest tag)"
 arch=('x86_64')
 url="https://github.com/can1357/oh-my-pi"
@@ -53,13 +53,15 @@ source=(
     "skip-native-embed-for-aur.patch"
     "external-relay-extension-for-aur.patch"
     "relative-json-asset-paths.patch"
+    "transcription-forward-model-headers.patch"
 )
 sha256sums=('SKIP'
             '2e11b467a6bdfdc002a7a556be8d97a31dc5cf12a7138046e5f04b6d8272105f'
             '6525db7ac14109dac1da9b20221e0f740c26198591981d4a0554c49b70df48c4'
             '09ea5598ead06340d4ff27370323800f65a0201675dd01a6eba29df48a1be20a'
             'a84ff1252e0debdb42ee35e8558189724d9abd5f41dde1721a715ace03ac54e5'
-            '439dbe17c0f683194f223dfa93c7cb6d8e4650716359841c8ed733e225df0658')
+            '439dbe17c0f683194f223dfa93c7cb6d8e4650716359841c8ed733e225df0658'
+            '3844c9595f6d8f2c6ff1ce50e6650a5977716a60407395f5066afc1e2fd1f6d1')
 
 pkgver() {
     cd "${srcdir}/${_pkgname}"
@@ -74,6 +76,7 @@ prepare() {
     patch -p1 -i "${srcdir}/relative-json-asset-paths.patch"
     patch -p1 -i "${srcdir}/use-system-opus-pcre2.patch"
     patch -p1 -i "${srcdir}/tree-sitter-no-strict-aliasing.patch"
+    patch -p1 -i "${srcdir}/transcription-forward-model-headers.patch"
 
     # Bazel 9.x requires JDK <= 25 (JDK 27 removes -Xverify:none). Ensure a compatible JDK is on PATH.
     if [ -d "/usr/lib/jvm/java-21-openjdk/bin" ]; then
