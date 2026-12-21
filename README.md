@@ -53,7 +53,7 @@ Packages i currently maintain on AUR:
 
 Can be **broken or bitrotten at anytime**.
 
-### currently used private forks
+### currently used private forks or custom packages
 
 - [oh-my-pi-git](oh-my-pi-git) - AI coding agent for the terminal
     - Built from git latest tag with dynamically evaluated versioning and system libraries (opus, pcre2).
@@ -64,11 +64,7 @@ Can be **broken or bitrotten at anytime**.
 - [strata-engine-git-hip](strata-engine-git-hip) - Strata inference engine for large MoE models
     - Qwen3.8-Flash-Next, DeepSeek-V4.1-Flash, Qwen3.6-35B serving with dynamic CPU expert offloading and MTP/DFlash2 drafting; self-contained stack (no ggml/llama.cpp linkage), native HIP acceleration for RDNA gfx targets, web chat + agent tooling over `strata serve`, multimodal picture reader (`strata-vision`), `/usr/bin/strata` launcher.
 
-- [crane-git](crane-git) - Pure Rust LLM, VLM, VLA, TTS, OCR Inference Engine powered by Candle
-    - Custom build from latest git with OpenAI-compatible API server (`crane`), `onnx` features, and demo CLI tools (`crane-chat-simple`, `crane-chat-cli`, `crane-ornith-tools`).
-
-- [artex-git](artex-git) - Global edition of ARTEX autonomous multi-agent penetration testing framework
-    - Go backend with embedded Next.js static UI, PostgreSQL store, local LLM support (e.g. local-router), and systemd service.
+- [xberg](xberg) - High-performance document intelligence CLI (PDF, Office, HTML, email, archives, Tesseract OCR)
 
 ### temporary forks of pkgs
 
@@ -76,6 +72,12 @@ Can be **broken or bitrotten at anytime**.
     - Temporary private fork of AUR package with patch (`fix-blosc2-pkgconfig.patch`) fixing system `blosc2` CMake package detection.
 
 ### stale
+
+- [artex-git](artex-git) - Global edition of ARTEX autonomous multi-agent penetration testing framework
+    - Go backend with embedded Next.js static UI, PostgreSQL store, local LLM support (e.g. local-router), and systemd service.
+
+- [crane-git](crane-git) - Pure Rust LLM, VLM, VLA, TTS, OCR Inference Engine powered by Candle
+    - Custom build from latest git with OpenAI-compatible API server (`crane`), `onnx` features, and demo CLI tools (`crane-chat-simple`, `crane-chat-cli`, `crane-ornith-tools`).
 
 - [libggml-git-hip](libggml-git-hip) - HIP libggml git version shared library
     - builds `libggml`, `llama.cpp`, `whisper.cpp`, `python-llama-cpp`, `stable-diffusion.cpp`, `qwen3-tts.cpp`, `parakeet.cpp`, `acestep.cpp` with hip/rocm accel from latest git
