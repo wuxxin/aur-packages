@@ -53,7 +53,7 @@ Run from `submodules/aur-packages/` (steps 1–2) and `submodules/aur-packages/s
 
 ---
 
-## Upcoming (preview — built, pending install) — 0.2.33.r0.g4f07a6b → 0.2.36.1.r1.g69332f6 (+679 commits)
+## 2026-12-21 — 0.2.33.r0.g4f07a6b → 0.2.36.1.r1.g69332f6 (+679 commits)
 
 Upstream window `4f07a6b18..69332f62e` (2026-12-16 – 2026-12-21): covers **v0.2.34** (2026-12-18, 193 commits,
 Control & engines `0.1.84`), **v0.2.35** (2026-12-19, 415 commits, Control & engines `0.1.85`), **v0.2.36**
@@ -148,7 +148,7 @@ this system; raw commit logs and patch touchpoints live in [`strata-status.md`](
   (`fdf86e67b6`) and expert counts (`7a88132c57`); `v0.2.35` adds `service_tier` reporting (`1b4d778e88`) and
   detailed `DONE` termination attribution (`dbab76d41c`).
 
-### Package-side changes & build verification (`0.2.36.1.r1.g69332f6-1`, ready to install)
+### Package-side changes & build verification (`0.2.36.1.r1.g69332f6-1`, installed & live-verified)
 
 - **Snapshot-chain patch regeneration (`4f07a6b18..69332f62e`):**
   - Regenerated `strata-version-commit.patch` (`engine/CMakeLists.txt` + `engine/src/program/generate.cpp` line 4104)
@@ -173,8 +173,10 @@ this system; raw commit logs and patch touchpoints live in [`strata-status.md`](
     `archs: ["gfx1030", "gfx1100"]`, and both vision readers (`vision_cpu`, `vision_gpu`).
   - `namcap PKGBUILD` is clean (0 errors, 0 warnings); package `namcap` matches accepted optional-tooling baseline
     (16 existing + `python-mistral-common-git` from NemoChonk tooling).
-- **Post-install verification targets:** Install via `sudo pacman -U`, restart `local-chat-strata.service`, and
-  verify `strata_launcher.py` hooks, `--kv-grow`, and `SIGUSR1` `CLEAR_CACHE`.
+- **Post-install verification (2026-12-21):** Installed `strata-engine-git-hip 0.2.36.1.r1.g69332f6-1` and verified
+  post-reboot (`local-inference.target` 6/6 healthy, `local-chat-strata` online with `--kv-grow` and `strata_launcher.py`
+  hooks intact). Live `config/inference/strata-hipblaslt.txt` recalibration against ROCm runtime `100500` (`file=100202`
+  mismatch warning) is scheduled for the Phase 11 Closing Gate.
 
 ---
 

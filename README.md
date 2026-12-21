@@ -41,8 +41,6 @@ Packages i currently maintain on AUR:
     - PyTorch Datasets, transforms, and models specific to computer vision (with ROCM support)
 - [salt](salt)
     - Portable, distributed, remote execution and configuration management system
-- [signal-cli-rest-api-git](signal-cli-rest-api-git) - A small REST API around signal-cli 
-    - GIT version with patches for unix socket, token auth and polling support
 - [solo1](solo1)
     - Python tool and library for SoloKeys Solo 1
 - [zeroclaw-git](zeroclaw-git)

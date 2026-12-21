@@ -38,38 +38,41 @@ Run from `submodules/aur-packages/`:
 
 ---
 
-## Upcoming (preview) — `signal-cli 0.14.10 → 0.14.11` & `libsignal-client 0.106.1 → 0.108.8` (upstream `v0.110.0`)
+## 2026-12-21 — `signal-cli 0.14.10 → 0.14.11` & `libsignal-client 0.106.1 → 0.108.8`
 
-Pending AUR upgrades available now: **`signal-cli` `0.14.10-1 → 0.14.11-1`** (`v0.14.10..v0.14.11`, +23 commits,
+Upgraded and live-verified post-reboot: **`signal-cli` `0.14.10-1 → 0.14.11-1`** (`v0.14.10..v0.14.11`, +23 commits,
 2026-12-07; +7 unreleased commits on `master`) and **`libsignal-client` `0.106.1-1 → 0.108.8-1`** (upstream already
 at `v0.110.0`, +135 commits total ahead of `v0.106.1`). Curated for this system; raw changelogs and JNI pin checks
 live in [`signal-status.md`](./signal-status.md).
 
-### Breaking / compatibility — check before upgrading
+### Breaking / compatibility — audited & hardened (Phase 11 Track 1)
 
-- **Upgrade `libsignal-client` (`0.108.8-1`) together with `signal-cli` (`0.14.11-1`):** `signal-cli` `v0.14.11`
+- **Upgraded `libsignal-client` (`0.108.8-1`) together with `signal-cli` (`0.14.11-1`):** `signal-cli` `v0.14.11`
   updates `signal-service` (`2.15.3_unofficial_157` → `2.15.3_unofficial_158`) and AUR builds `signal-cli` against
-  `/usr/share/java/libsignal-client/libsignal-client.jar`. Rebuild `signal-cli` after `libsignal-client` upgrades.
-- **Stricter outbound validation in `signal-cli 0.14.11` (audit `mypai-principal-gateway` formatters):**
-  - **Mentions & text styles (`#2167`, `#2170`):** Rejects mentions/text styles whose offset/length falls outside the
-    message text, and handles out-of-range mention/style/sticker numbers. Audit `src/mypai/gateway/` Signal text-style
-    (`--text-style` / `textStyles`) offset calculations (UTF-16 code units!) to ensure emoji/non-BMP strings never
-    exceed message length.
-  - **Poll validation (`#2174`):** Rejects poll questions that official Signal clients would drop. Audit
-    `mypai-principal-gateway` poll creation (`sendPollCreate`) for question/option length limits.
+  `/usr/share/java/libsignal-client/libsignal-client.jar`. Both upgraded cleanly and verified healthy (`mypai-signal-cli`).
+- **Stricter outbound validation in `signal-cli 0.14.11` (audited & hardened in `src/mypai/gateway/channels/signal.py`):**
+  - **Mentions & text styles (`#2167`, `#2170`):** Audited `parse_markdown_to_signal_styles()` UTF-16 code-unit offsets,
+    added defensive `validate_signal_text_styles()` bounds guard before `send`, and added multibyte/ZWJ/flag/keycap/
+    `sanitize_signal_text` regression tests in `tests/unit/test_gateway_signal.py`.
+  - **Poll validation (`#2174`):** Added `prepare_signal_poll()` in `SignalChannel.send_poll()` enforcing UTF-16 code-unit
+    limits (`<=200` question, `<=100` per option, `2..10` non-empty options, surrogate-safe truncation) with unit tests.
 - **Kyber pre-key & SVR2 hardening (`v0.14.11`, `libsignal 0.108.0`):** Rejects reused base keys for last-resort
   Kyber pre-keys (`#2176`, `a1e65d04`) and removes old staging SVR2 enclaves (`6826c8d8`, `41b549ee`).
 
-### Direct `mypai` Signal feature & reliability wins (`signal-cli 0.14.11`)
+### Direct `mypai` Signal feature & Stage 6 adoption notes (`signal-cli 0.14.11`)
 
 - **Zero missed SSE events on gateway startup/reconnect (`#2166`, `#2171`):** Buffers SSE events received before the
-  first client connects (`c38fd445`) and normalizes the `account` query parameter on the SSE endpoint (`6c69d3d2`) —
-  directly hardens `mypai-principal-gateway`'s `:20888` SSE subscription during service restarts.
+  first client connects (`c38fd445`) and normalizes the `account` query parameter on the SSE endpoint (`6c69d3d2`).
+  Verified compatible with `SignalChannel._sse_loop()` (`Last-Event-ID` + Postgres `record_inbound_dedup`) with a
+  reconnect-replay regression test.
 - **JSON-RPC ergonomics & metadata (`#2169`, `#2172`, `#2168`):** Accepts a single-element list for single-value
-  JSON-RPC params (`b1389cca`), exposes `isUnidentifiedSender` in receive JSON (`e75ed24b`), and accepts recipient
-  ACIs without dashes (`67449bba`).
-- **Private replies in groups (`3831de1d`):** Adds `--quote-group-id` to send private DM replies quoting a message
-  from a group chat.
+  JSON-RPC params (`b1389cca`), exposes `isUnidentifiedSender` in receive JSON (`e75ed24b` — propagated to
+  `InboundEvent.is_unidentified_sender` in `channels/{base,signal}.py`), and accepts recipient ACIs without dashes
+  (`67449bba`).
+- **Private replies in groups (`3831de1d`, `--quote-group-id`):** Evaluated and **skipped** — `parse_signal_envelope()`
+  enforces a strict 1:1 owner-DM boundary and drops all group messages (`groupInfo` / `groupV2`).
+- **Retired legacy `signal-cli-rest-api-git/`:** Deleted unused `submodules/aur-packages/signal-cli-rest-api-git/`
+  packaging and cleaned up `README.md` and `scripts/update-activity.py`.
 - **Storage & typing fixes (`bf6958f0`, `d66170c1`, `#2173`, `c6a76c1d`):** Fixes SQLite storage transaction issues,
   stops sending typing indicators when disabled in config, fixes self-recipient username updates, and adds a default
   uncaught exception handler (`fdc61f09`).

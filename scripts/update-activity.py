@@ -176,17 +176,6 @@ TRACKED_REPOS: List[Dict[str, Any]] = [
         "default_ref": "7df3d1e83",
     },
     {
-        "name": "signal-cli-rest-api",
-        "display_name": "signal-cli-rest-api-git",
-        "github": "bbernhard/signal-cli-rest-api",
-        "pkg": "signal-cli-rest-api-git",
-        "branch": "master",
-        "repo_type": "git",
-        "pkg_dir": "signal-cli-rest-api-git",
-        "src_name": "signal-cli-rest-api-git",
-        "default_ref": "fe9df01",
-    },
-    {
         "name": "vllm.cpp",
         "display_name": "vllm.cpp-git-hip",
         "github": "mudler/vllm.cpp",

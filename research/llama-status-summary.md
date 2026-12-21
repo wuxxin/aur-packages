@@ -116,8 +116,10 @@ Curated for this system; raw deltas and PKGBUILD flag checks live in [`llama-sta
 Retired all 8 custom `libggml-git-hip` (`12550.r4.g7fce543-1`) split packages and switched to official Arch `extra`
 binaries:
 
-- **Installed baseline:** `ggml 1.2.0-3`, `ggml-hip 1.2.0-3`, `ggml-vulkan 1.2.0-3`, `ggml-blas 1.2.0-3`,
-  `llama-cpp 1.1.1-1` (`b12977`), `whisper-cpp 1.9.5-2`.
+- **Installed baseline (live-verified post-reboot 2026-12-21):** `ggml 1.2.0-3`, `ggml-hip 1.2.0-3`,
+  `ggml-vulkan 1.2.0-3`, `ggml-blas 1.2.0-3`, `llama-cpp 1.1.1-1` (`b12977`), `whisper-cpp 1.9.5-2` (`local-inference.target`
+  6/6 healthy; Arch `extra` sync mirrors confirmed still on `1.2.0-3` / `1.1.1-1` / `1.9.5-2` as of 2026-12-21, with
+  `ggml 1.3.0-1` / `llama-cpp 1.2.0-1` queued above as `Upcoming (preview)`).
 - **Service tuning & verification:** Switched `local-tiny` (`:20081`) and `local-embedding` (`:20082`) in
   `local-inference.yml` to `--kv-unified --flash-attn on --cache-type-k q4_0 --cache-type-v q4_0`, saving ~929 MiB of
   iGPU VRAM (`7,836 → 6,907 MiB` on `card2`). Confirmed `llama-cli --list-devices` loads `ROCm0`/`ROCm1`/`Vulkan0`/

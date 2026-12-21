@@ -54,8 +54,10 @@ Upstream `main` window `v2.31.1..d4605d46d9` (2026-12-20 – 2026-12-21, **+57 n
 - **Projects renamed to `namespaces` across config, CLI, state, distributed runs, API, UI, and specs (`#5349`,
   `#5351`, `#5352`, `#5356`, `#5358`, `#5362`, `#5378`, `#5388`):** Major cross-cutting rename replacing `project`
   contracts with `namespace` (plus `state` step key `namespace` renamed to `store`, `#5348`).
-  **Audit before upgrading past `v2.31.1`:** check `workflows/dagu/config.yaml`, `workflows/dagu/base.yaml`,
-  `workflow-mcp` callers, and any `/api/v2/projects` links/scripts for `project` references.
+  **Audit (2026-12-21, Phase 11 Track 1 — CLEAN):** Audited `workflows/dagu/{config.yaml,base.yaml,dags/*.yaml}`,
+  `src/mypai/mcp/workflow.py`, `src/mypai/gateway/{workflow.py,dagu_proxy.py}`, and `bin/workflow-*`: zero
+  `project`/`projects`, `/api/v2/projects`, or `state.namespace` (`#5348`) references exist; guarded in
+  `tests/unit/test_dagu_gateway.py`.
 - **Stricter spec validation (`#5341`, `#5346`):** Rejects `fail_on.output` on `dag.run` steps with nodes (`#5341`)
   and preserves string type of plain stdout captures (`#5346`).
 
@@ -118,8 +120,19 @@ as `dagu 2.31.1-1`; raw commit logs live in [`dagu-status.md`](./dagu-status.md)
   (`#5174`); cgroup working-set memory clamping fix (`#5205`); SSH/git `ssh-agent` support (`#5113`, `#5119`);
   JSON output preserves `<`, `>`, `&` unescaped (`#5251`–`#5257`).
 
-### Package-side notes
+### Package-side & Stage 6 adoption notes
 
-- Host upgraded to **`dagu 2.31.1-1`** (matching AUR `dagu 2.31.1-1`).
+- Host upgraded and live-verified on **`dagu 2.31.1-1`** (matching AUR `dagu 2.31.1-1`; `mypai-dagu`, `mypai-dagu-local`,
+  and `mypai-dagu-cron` healthy post-reboot).
+- **Phase 11 Track 1 Stage 6 adoptions (2026-12-21):**
+  - Kept `bin/omp-call` / `bin/llm-call` as the sole canonical agent runners (did not introduce a competing Dagu
+    `harness.run` path).
+  - Wired `DAG_FAILED_STEPS` (`#5192`) into canonical `handler_on.failure` in `workflows/dagu/base.yaml` (giving
+    `multimodal-ingest.yaml` and future DAGs default failure alerting) and into all 18 explicit DAG failure handlers
+    (10 scheduled DAGs + 8 Work Board stage DAGs).
+  - Adopted `fail_on.output` (`#5285`) on `assay-evals.yaml` (`'"no_latest":true'`) to catch missing suite results on
+    exit `0` while keeping the other 18 DAGs on strict `set -euo pipefail` non-zero exit codes.
+  - Adopted `dagu_watch` (`#5153`) in `src/mypai/mcp/workflow.py` (`TOOL_EXAMPLES` + `330 s` read timeout accommodating
+    max `waitTimeoutSeconds: 300`) and `docs/mcp-servers.md`.
 - Note: local `submodules/aur-packages/dagu/PKGBUILD` is still at `2.29.2-1`; sync it to `2.31.1` (or keep tracking
-  AUR `dagu`) on the next local packaging pass. Note also that `workflows/dagu/` references `v2.29.2` in docs.
+  AUR `dagu`) on the next local packaging pass.

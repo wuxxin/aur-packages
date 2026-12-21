@@ -50,7 +50,7 @@ Run from `submodules/aur-packages/` (steps 1–2) and `submodules/aur-packages/o
 
 ---
 
-## Upcoming (preview — built, pending install) — 19.6.1.r137.g53f784a → 19.8.6.r103.gaa4def4 (+1,205 commits)
+## 2026-12-21 — 19.6.1.r137.g53f784a → 19.8.6.r103.gaa4def4 (+1,205 commits)
 
 Upstream window `53f784a..aa4def4`: spans the remaining **60 commits** (55 first-parent) of **v19.7.0**
 (2026-12-15; ~70% already landed in `53f784a` and covered in the 2026-12-15 entry), **v19.7.1** (2026-12-17)
@@ -72,25 +72,34 @@ system; raw upstream notes live in [`oh-my-pi-status.md`](./oh-my-pi-status.md).
   `mcp.shared: true` / `mcp.idleStopMinutes: 15` already set in `omp/agent/config.yml`), and servers above
   `mcp.namespaceThreshold` (12 tools by default) collapse into one `mcp-<server>` Bash command and `eval`
   namespace (`v19.8.2`).
-  **Audit:** Verify `peers-mcp` (`PEERS_ROLE`, `--title=omp-peers`, `MYPAI_CALLER_SOURCE`) and `principal-mcp`
-  when a single stdio process is shared across concurrent `omp`/`lifeos` sessions with differing roles or CWDs
-  (especially since `omp/agent/lifeos-config.yml` does not override `mcp.shared`). All four servers in
-  `omp/agent/mcp.json` (`local-tools`: 6, `peers`: 9, `principal`: 6, `workflow`: 3) are currently <=12 tools,
-  so none trip `mcp.namespaceThreshold` yet.
+  **Audit & fix (done in Phase 11 Track 1):** Verified in `packages/coding-agent/src/mcp/host/contract.ts`
+  (`mcpIdentity`) that shared stdio units hash `["stdio", command, args, cwd, config.env, CREDENTIAL_ENV-filtered spawnEnv]`
+  and that `PEERS_ROLE`, `MYPAI_CALLER_*`, and `MYPAI_SESSION_*` do **not** match `CREDENTIAL_ENV`. Without explicit
+  `env` keys in `omp/agent/mcp.json`, concurrent `omp`/`lifeos` sessions in the same `cwd` (`~/agent-private/lifeos`)
+  would share one `peers-mcp` or `principal-mcp` process (causing cross-session role escalation/downgrade and
+  attribution bleed). Added explicit `${VAR:-...}` `env` keying on `peers` (`PEERS_ROLE`, `MYPAI_CALLER_*`,
+  `MYPAI_SESSION_ID`) and `principal` (`MYPAI_CALLER_*`, `MYPAI_SESSION_*`) in `omp/agent/mcp.json` (expanded via
+  `expandEnvVarsDeep` in `discovery/builtin.ts`), isolating per-role/per-session units while keeping stateless
+  `local-tools` and `workflow` shared. All four servers remain <=12 tools (`local-tools`: 6, `peers`: 9,
+  `principal`: 6, `workflow`: 4 with `dagu_watch`).
 - **`AgentState.model` nullable & `modelRoleStorage: session` (`Unreleased on main`, `#23675`):**
   `AgentState.model` is now `Model | undefined`, `Agent.setModel` accepts `undefined`, and `Agent.requireModel()`
   throws `"No model configured"` if unset. New `modelRoleStorage: session` scopes `/models` role edits and preset
   switches to the current session without mutating config.
-  **Audit:** Confirmed `src/omp-extensions/{OmpHooksBridge,PrincipalIoExtension,LoopGuard,EphemeralStatus}.ts` do
-  not read `AgentState.model` or call `setModel`. Consider whether `modelRoleStorage: session` is desirable in
-  `omp/agent/config.yml` so ad-hoc `/models` switches stay isolated from deployed defaults.
+  **Action (done in Phase 11 Track 1):** Confirmed `src/omp-extensions/{OmpHooksBridge,PrincipalIoExtension,LoopGuard,EphemeralStatus}.ts`
+  do not read `AgentState.model` or call `setModel`. Adopted **`modelRoleStorage: session`** in `omp/agent/config.yml`
+  so ad-hoc `/models` role edits and preset switches never mutate derived `~/.omp/agent/config.yml` (enforcing repo
+  SSOT). Evaluated `model-instructions/` (`#23546`) and **skipped** for now: all active roles run on local
+  `qwen3.8-flash-next` / `nanbeige4.3-3b` with role-scoped prompts (`APPEND_SYSTEM.md`, `LIFEOS_OMP_APPEND_SYSTEM.md`,
+  `prompts/*.md`), so adding a separate model-glob prompt directory would create an unused second prompt surface.
 - **Extension, RPC & subpath API breaks (`v19.7.0` – `v19.8.3`):**
   - **`RpcClient.handoff` signature (`v19.8.3`, `#23369`):** TS `RpcClient.handoff` now takes
     `{ customInstructions?, local? }`, and the Python `omp-rpc` SDK's `handoff` accepts keyword arguments only.
     (`src/mypai/rpc/process.py` does not currently call `handoff`; check any external callers.)
   - **RPC `extension_ui_request` & `get_state` (`v19.7.1`, `v19.8.3`):** Tool approval requests now carry
-    `toolCallId` and `parentToolCallId` (`#22870`) — audit `src/mypai/gateway/chat_forms.py`
-    (`_handle_approval_select_ui_request`) to optionally propagate those IDs into gateway approval metadata;
+    `toolCallId`, `parentToolCallId` (`#22870`), and `planFilePath` — updated `src/mypai/gateway/chat_forms.py`
+    (`_handle_approval_select_ui_request`) with unit tests to propagate `tool_call_id`, `parent_tool_call_id`, and
+    `plan_file_path` into gateway approval metadata (and `Plan:` line in summary);
     `get_state` adds `advisorEnabled`, `advisors`, `dictationAvailable`, `extendedContextEnabled`,
     `computerActive`, `planModeEnabled`, and `fastModeSupported` (`#23206`, `#23372`, `#22892`, `#23176`,
     `#23207`).
@@ -187,7 +196,7 @@ system; raw upstream notes live in [`oh-my-pi-status.md`](./oh-my-pi-status.md).
     `subq` providers were added/expanded across `v19.8.0`–`v19.8.3`, while `spotlight.experiment.enabled` stays
     strictly opt-in (`v19.8.3`). `omp/agent/config.yml` keeps `spotlight.experiment.enabled: false`.
 
-### Package-side changes & build verification (`19.8.6.r103.gaa4def4-1`, ready to install)
+### Package-side changes & build verification (`19.8.6.r103.gaa4def4-1`, installed & live-verified)
 
 - **Removed deleted `python/robomp/` (`7aad50fb382`):** Removed `python/robomp/web` build, `python/robomp` wheel
   build/install, `"python-robomp"` from `provides`/`conflicts`, and the 7 `robomp`-only `depends` (`python-fastapi`,
