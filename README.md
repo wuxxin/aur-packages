@@ -4,7 +4,6 @@ Arch Linux [AUR packages](https://aur.archlinux.org/) repository for custom PKGB
 
 ## Repository Structure
 
-- `libggml-git-hip/` — ROCm/HIP accelerated shared GGML library; split packages: llama.cpp, python-llama-cpp, whisper.cpp, stable-diffusion.cpp, qwen3-tts.cpp, parakeet.cpp, acestep.cpp.
 - `strata-engine-git-hip/` — Strata inference engine for large MoE models (Qwen3.8-Flash-Next, DeepSeek-V4.1-Flash, Qwen3.6-35B)
 - `oh-my-pi-git/` — AI coding agent for the terminal.
 - `<package-dir>/` — AUR package directories containing PKGBUILDs.
@@ -62,12 +61,6 @@ Can be **broken or bitrotten at anytime**.
 - [dagu](dagu) - Lightweight, self-contained workflow engine and DAG scheduler
     - Built from latest v2.x release source (Go backend + embedded Webpack Web UI, built-in `/mcp` server, native human approval gates, global queues, and `/usr/share/doc/dagu/` docs/skills).
 
-- [libggml-git-hip](libggml-git-hip) - HIP libggml git version shared library
-    - builds `libggml`, `llama.cpp`, `whisper.cpp`, `python-llama-cpp`, `stable-diffusion.cpp`, `qwen3-tts.cpp`, `parakeet.cpp`, `acestep.cpp` with hip/rocm accel from latest git
-    - with patches and Python Bindings to support the latest git version,
-    - all packages link dynamically against a single system-wide `libggml-git-hip`.
-        - This ensures consistent backend behavior / bug compatibility across all tools.
-
 - [strata-engine-git-hip](strata-engine-git-hip) - Strata inference engine for large MoE models
     - Qwen3.8-Flash-Next, DeepSeek-V4.1-Flash, Qwen3.6-35B serving with dynamic CPU expert offloading and MTP/DFlash2 drafting; self-contained stack (no ggml/llama.cpp linkage), native HIP acceleration for RDNA gfx targets, web chat + agent tooling over `strata serve`, multimodal picture reader (`strata-vision`), `/usr/bin/strata` launcher.
 
@@ -83,6 +76,12 @@ Can be **broken or bitrotten at anytime**.
     - Temporary private fork of AUR package with patch (`fix-blosc2-pkgconfig.patch`) fixing system `blosc2` CMake package detection.
 
 ### stale
+
+- [libggml-git-hip](libggml-git-hip) - HIP libggml git version shared library
+    - builds `libggml`, `llama.cpp`, `whisper.cpp`, `python-llama-cpp`, `stable-diffusion.cpp`, `qwen3-tts.cpp`, `parakeet.cpp`, `acestep.cpp` with hip/rocm accel from latest git
+    - with patches and Python Bindings to support the latest git version,
+    - all packages link dynamically against a single system-wide `libggml-git-hip`.
+        - This ensures consistent backend behavior / bug compatibility across all tools.
 
 - [hermes-agent-git](hermes-agent-git) - Locally-run AI agent with tool use, web browsing, and automation (Git Main Branch)
     - System package adaptations: self-update disabled, runtime npm installs pre-built, PR patching mechanism
