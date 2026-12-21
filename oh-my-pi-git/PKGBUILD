@@ -3,14 +3,14 @@
 
 pkgname=oh-my-pi-git
 _pkgname=oh-my-pi
-pkgver=19.6.1.r137.g53f784a
-pkgrel=2
+pkgver=19.8.6.r103.gaa4def4
+pkgrel=1
 pkgdesc="AI coding agent for the terminal — hash-anchored edits, optimized tool harness, LSP, Python SDK, browser extension, subagents, and more (git latest tag)"
 arch=('x86_64')
 url="https://github.com/can1357/oh-my-pi"
 license=('MIT')
-provides=("${_pkgname}" "omp" "python-omp-rpc" "python-robomp")
-conflicts=("${_pkgname}" "omp" "oh-my-pi-git-tag" "python-omp-rpc" "python-robomp")
+provides=("${_pkgname}" "omp" "python-omp-rpc")
+conflicts=("${_pkgname}" "omp" "oh-my-pi-git-tag" "python-omp-rpc")
 # The pkgbase was renamed from oh-my-pi-git-tag (c1d54a2); declaring it lets a
 # pacman -U of the new name remove the old package instead of file-conflicting.
 replaces=('oh-my-pi-git-tag')
@@ -19,13 +19,6 @@ depends=(
     'opus'
     'pcre2'
     'python'
-    'python-fastapi'
-    'uvicorn'
-    'python-httpx'
-    'python-pydantic'
-    'python-pydantic-settings'
-    'python-dotenv'
-    'python-click'
 )
 optdepends=(
     'chromium: Browser extension integration support'
@@ -56,8 +49,8 @@ source=(
     "transcription-forward-model-headers.patch"
 )
 sha256sums=('SKIP'
-            '2e11b467a6bdfdc002a7a556be8d97a31dc5cf12a7138046e5f04b6d8272105f'
-            '6525db7ac14109dac1da9b20221e0f740c26198591981d4a0554c49b70df48c4'
+            '9f1c2655e979a50971806bfb810476f730d9bb4d6c0b73be800250c70c404411'
+            'f5f10e0ea7d9449e9f10e5ea2096f0a365aa275580305b20d8abd6202e2b7c19'
             '09ea5598ead06340d4ff27370323800f65a0201675dd01a6eba29df48a1be20a'
             'a84ff1252e0debdb42ee35e8558189724d9abd5f41dde1721a715ace03ac54e5'
             '439dbe17c0f683194f223dfa93c7cb6d8e4650716359841c8ed733e225df0658'
@@ -102,8 +95,6 @@ build() {
     bun install --frozen-lockfile
     # Build browser relay extension
     (cd packages/browser-relay && bun run build)
-    # Build RoboMP web dashboard into python/robomp/src/static
-    (cd python/robomp/web && bun run build)
 
     # rules_rust fetches the pinned nightly rustc and cargo; no host rust toolchain.
     bun ./scripts/bazel-natives.ts linux-x64 --dest packages/natives/native
@@ -122,10 +113,6 @@ build() {
 
     # Build Python RPC SDK wheel
     cd "${srcdir}/${_pkgname}/sdk/python/omp-rpc"
-    python -m build --wheel --no-isolation
-
-    # Build RoboMP Python package wheel
-    cd "${srcdir}/${_pkgname}/python/robomp"
     python -m build --wheel --no-isolation
 }
 
@@ -179,9 +166,6 @@ package() {
     cp -r pyproject.toml README.md src "${_py_src_dir}/"
     rm -rf "${_py_src_dir}/src/omp_rpc.egg-info"
 
-    # Install RoboMP Python package into system python site-packages
-    cd "${srcdir}/${_pkgname}/python/robomp"
-    python -m installer --destdir="${pkgdir}" --prefix=/usr dist/*.whl
     # Install documentation and examples
     cd "${srcdir}/${_pkgname}"
     install -dm755 "${pkgdir}/usr/share/doc/${_pkgname}"

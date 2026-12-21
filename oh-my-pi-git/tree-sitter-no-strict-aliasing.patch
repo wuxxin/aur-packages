@@ -1,5 +1,5 @@
 diff --git a/MODULE.bazel b/MODULE.bazel
-index 9e2a12808a7..6279efe336c 100644
+index 230cc2cf921..53cef244401 100644
 --- a/MODULE.bazel
 +++ b/MODULE.bazel
 @@ -225,6 +225,7 @@ crate.annotation(
@@ -10,7 +10,7 @@ index 9e2a12808a7..6279efe336c 100644
          "CFLAGS_x86_64_pc_windows_msvc": "/DLIBWASM_STATIC",
          "CFLAGS_aarch64_pc_windows_msvc": "/DLIBWASM_STATIC",
      },
-@@ -246,6 +247,38 @@ crate.annotation(
+@@ -256,6 +257,38 @@ crate.annotation(
      build_script_env = {"PCRE2_SYS_STATIC": "0"},
      crate = "pcre2-sys",
  )

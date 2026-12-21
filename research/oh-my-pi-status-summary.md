@@ -50,6 +50,166 @@ Run from `submodules/aur-packages/` (steps 1–2) and `submodules/aur-packages/o
 
 ---
 
+## Upcoming (preview — built, pending install) — 19.6.1.r137.g53f784a → 19.8.6.r103.gaa4def4 (+1,205 commits)
+
+Upstream window `53f784a..aa4def4`: spans the remaining **60 commits** (55 first-parent) of **v19.7.0**
+(2026-12-15; ~70% already landed in `53f784a` and covered in the 2026-12-15 entry), **v19.7.1** (2026-12-17)
+through **v19.8.6** (2026-12-20, +1,102 commits ahead of installed), and **103 unreleased commits** on `main`
+(`v19.8.6..aa4def4`; +17 bug/CI commits past `b74e692`, including `#23624`, `#23748`, `#23754`). Curated for this
+system; raw upstream notes live in [`oh-my-pi-status.md`](./oh-my-pi-status.md).
+
+### Breaking / architecture — needs action or audit on our side
+
+- **Subagent thinking effort capped at parent level by default (`v19.8.5`, `Unreleased on main`, `#23614`):**
+  `v19.8.5` capped subagents at the spawning parent's resolved thinking level (across `auto`, `:level`, agent
+  definitions, and `effort` hints); `Unreleased on main` adds `task.capEffortAtParent` (default **on**) to opt
+  back out.
+  **Action (done in repo):** Added `task.capEffortAtParent: false` in `omp/agent/config.yml` and
+  `omp/agent/lifeos-config.yml` so `:medium` parents do not silently downgrade `:xhigh` specialists (`reviewer`,
+  `debugger`, `security-reviewer`) to `medium`; deploy via Principal Gateway after installing the package.
+- **Stdio MCP servers shared across concurrent sessions by default (`Unreleased on main`) & tool namespacing
+  (`v19.8.2`):** Stdio MCP servers are now shared across concurrent `omp` sessions by default (matching
+  `mcp.shared: true` / `mcp.idleStopMinutes: 15` already set in `omp/agent/config.yml`), and servers above
+  `mcp.namespaceThreshold` (12 tools by default) collapse into one `mcp-<server>` Bash command and `eval`
+  namespace (`v19.8.2`).
+  **Audit:** Verify `peers-mcp` (`PEERS_ROLE`, `--title=omp-peers`, `MYPAI_CALLER_SOURCE`) and `principal-mcp`
+  when a single stdio process is shared across concurrent `omp`/`lifeos` sessions with differing roles or CWDs
+  (especially since `omp/agent/lifeos-config.yml` does not override `mcp.shared`). All four servers in
+  `omp/agent/mcp.json` (`local-tools`: 6, `peers`: 9, `principal`: 6, `workflow`: 3) are currently <=12 tools,
+  so none trip `mcp.namespaceThreshold` yet.
+- **`AgentState.model` nullable & `modelRoleStorage: session` (`Unreleased on main`, `#23675`):**
+  `AgentState.model` is now `Model | undefined`, `Agent.setModel` accepts `undefined`, and `Agent.requireModel()`
+  throws `"No model configured"` if unset. New `modelRoleStorage: session` scopes `/models` role edits and preset
+  switches to the current session without mutating config.
+  **Audit:** Confirmed `src/omp-extensions/{OmpHooksBridge,PrincipalIoExtension,LoopGuard,EphemeralStatus}.ts` do
+  not read `AgentState.model` or call `setModel`. Consider whether `modelRoleStorage: session` is desirable in
+  `omp/agent/config.yml` so ad-hoc `/models` switches stay isolated from deployed defaults.
+- **Extension, RPC & subpath API breaks (`v19.7.0` – `v19.8.3`):**
+  - **`RpcClient.handoff` signature (`v19.8.3`, `#23369`):** TS `RpcClient.handoff` now takes
+    `{ customInstructions?, local? }`, and the Python `omp-rpc` SDK's `handoff` accepts keyword arguments only.
+    (`src/mypai/rpc/process.py` does not currently call `handoff`; check any external callers.)
+  - **RPC `extension_ui_request` & `get_state` (`v19.7.1`, `v19.8.3`):** Tool approval requests now carry
+    `toolCallId` and `parentToolCallId` (`#22870`) — audit `src/mypai/gateway/chat_forms.py`
+    (`_handle_approval_select_ui_request`) to optionally propagate those IDs into gateway approval metadata;
+    `get_state` adds `advisorEnabled`, `advisors`, `dictationAvailable`, `extendedContextEnabled`,
+    `computerActive`, `planModeEnabled`, and `fastModeSupported` (`#23206`, `#23372`, `#22892`, `#23176`,
+    `#23207`).
+  - **Subpath import moves:** `splitBtwInject` / `BtwInjectParts` moved from
+    `@oh-my-pi/pi-coding-agent/session/btw-history-model` to `.../session/btw-inject` (`v19.7.1`, `#22962`);
+    `flattenLine` moved from `@oh-my-pi/pi-tui/text/sanitize` to `@oh-my-pi/pi-utils` / `@oh-my-pi/pi-utils/format`
+    (`v19.8.3`, `#23299`). (Confirmed unused in `src/omp-extensions/`.)
+  - **`/reload` replaces `/reload-plugins` and `/refresh` (`v19.7.1`):** `/reload-plugins` is removed (replaced by
+    `/reload keep`), and `/refresh` is renamed to `/reload` (alias retained). (Confirmed zero occurrences in
+    `omp/`, `src/`, `bin/`, `docs/`.)
+  - **Natives voice API (`v19.7.0` post-`53f784a`, `#23002`):** `LiveWebRtcPeer` now captures its own mic (remove
+    `pushAudio()`, `onLevels` passes `{ input, output }`); `AudioCapture.open(sampleRate, onAudio)` replaces the
+    constructor with async `wait()`/`cancel()`. (No direct `@oh-my-pi/natives` voice bindings in `mypai`;
+    Pulse/TTS/STT route via `:21080`.)
+- **Removed/renamed settings, compat flags & providers (`v19.8.0` – `v19.8.3`):**
+  - `providers.stencilDeltaTunnel` (`v19.8.0`) renamed to `providers.deltaTunnel` (`v19.8.3`);
+    `DEFAULT_SPOTLIGHT_URL` removed (`v19.8.0`).
+  - `stripDeepseekSpecialTokens` compat flag and `strip-deepseek-special-tokens` catalog axis removed (`v19.8.2`,
+    now automatic on all hosts).
+  - `factory-droid` provider (`factory-droid-agent`, `/login factory-droid`), `resolveModelPolicy(...).request`
+    (`on-upstream`, `effort-beta`, `extended-cache-ttl-beta`, `between-tools-effort`),
+    `alwaysRefetchDynamicModels`, `geminiNativeContent`, `disableServerSideFallback`, `omitClaudeCodeAppHeaders`,
+    `omitStainlessTimeoutHeader`, and `shouldStripThinkingHistory` removed (`v19.8.3`, `#23382`).
+  - `tools.textToolCalls` (default **on**, `v19.8.2`) controls text-formatted tool-call execution and
+    `edit.recoverInlineEdits` fallback.
+
+### Hooks-bridge, RPC, daemon & local-router notes
+
+- **Local router (`llama.cpp` / OpenAI-compatible) & `models.yml`:**
+  - OpenAI-compatible endpoints now pass the configured `maxTokens` from `models.yml` / `modelOverrides` without
+    a silent 64,000-token cap (`v19.7.1`, `#23190`) — directly applies to `qwen3.8-flash-next`
+    (`maxTokens: 65536` in `omp/agent/models.yml`).
+  - `modelOverrides` keys support `*` wildcards (`v19.8.5`), and `models.yml` adds
+    `compat.encryptedReasoningTrace` (`Unreleased on main`, `#23704`).
+  - Local proxies now time out if upstream never responds, while local serving engines (`llama.cpp`) still wait
+    indefinitely for the first event (`v19.8.3`, `#22092`).
+  - Non-`tool_call` text-call execution (`tools.textToolCalls`) and `<think>` tag parsing no longer misfire on
+    quoted file/web content (`v19.8.2`), and invalid tool schemas or omitted `Object.prototype`-named args
+    (`toString`, `constructor`) no longer abort turns (`v19.8.1`, `#23293`).
+  - Advisor reviews now honor configured thinking budgets and Kimi API format (`v19.8.3`, `#22842`), relevant to
+    `WATCHDOG.yml` under `lifeos-config.yml`.
+- **Hooks bridge, extensions & subagent mesh:**
+  - **Linux file-locking & OOM priority (`v19.7.1`, `v19.8.3`):** Fixed a Linux issue where many concurrent `omp`
+    processes slowed file locking system-wide and delayed startup by minutes (`v19.8.3`, `#23233`); Bash, Eval
+    kernels, and DAP adapters now receive higher OOM-kill priority to protect the parent `omp` session
+    (`v19.7.1`).
+  - **Long-session & prompt-cache stability (`v19.7.1` – `Unreleased on main`):** Reduced memory after compaction
+    (`#23077`), faster message saving and compaction lookups (`Unreleased`, `#22680`, `#23024`), side requests
+    (`composer` predictions, `/btw`, handoff, auto-learn) preserving prompt cache in Persistent mode (`v19.7.1`,
+    `#22767`), and evicted images staying evicted while the prefix cache is warm (`v19.8.6`).
+  - **Subagents, `wait` & daemon:** `task` adds `wake: "all"` batching (`v19.7.1`, `#21446`); `-p --wait-async`
+    no longer aborts an `eval` cell awaiting its own subagents (`v19.8.5`); daemon upgrades no longer stall on
+    suspended/unresponsive `omp` processes (`v19.7.1`, `#23152`, `#22857`, `#22868`) and clean up
+    replaced/completed services on reconnect (`v19.8.3`, `#22845`); loop guard catches repeated empty `wait` calls
+    (`v19.8.3`, `#23194`); widget factories that throw warn instead of crashing the session (`v19.8.1`, `#23296`).
+  - **ACP, RPC & Antigravity CLI:** ACP replay hides internal reminders (`v19.7.0` post-`53f784a`); ACP steering
+    during background runs waits for the client prompt's run (`v19.8.3`, `#19316`); RPC `/plan on|off|<task>` +
+    `btw` honoring `btw.inject` (`v19.8.3`, `#23176`, `#23067`); `antigravity-cli` gets 120 s steer timeout
+    (`#23238`), immediate cleanup of side-request `agy` processes (`#22085`), overflow compaction on replay
+    (`#23376`), and 14-day idle sweep (`providers.antigravity-cli.conversationSweep: false` disables, `v19.7.1`).
+- **Voice (`/live`), TTS & STT:**
+  - `/live` adds async turns while working, device pickers (`i`/`o`, `live.inputDevice`, `live.outputDevice`),
+    AEC/NS/AGC (`live.echoCancellation`, `live.noiseSuppression`, `live.autoGain`), TSP `live-audio` viewer
+    routing, and non-blocking mic open on macOS (`v19.7.0` post-`53f784a`, `#23002`), plus `live.provider`
+    (`auto|codex|stencil`, `v19.8.2`), 10-min `live.idleStopMinutes` (`v19.8.5`, `#23409`), and `read` audio/video
+    dedup cache fix (`v19.8.3`, `#22710`).
+
+### Interactive / user-facing highlights
+
+- **Reload & instruction scoping (`v19.7.1`, `Unreleased on main`):** `/reload` (replacing `/refresh`, `/reload
+  keep` replacing `/reload-plugins`) reloads prompts, skills, task agents, commands, plugins, and TUI MCP servers
+  (with `/reload tree` for descendant subagents); `~/.omp/agent/model-instructions/` and `.omp/model-instructions/`
+  allow model-glob-scoped prompt sections without forking the full prompt (`Unreleased`, `#23546`).
+- **Tern, TUI & composer (`v19.7.0` post-`53f784a` – `Unreleased on main`):** Editable pasted-text chips and
+  clickable attachments (`v19.7.0`, `v19.7.1`), `paste.autoFileThreshold` (2,000 lines, `v19.8.4`), hibernated
+  Tern chats keeping transcript visible while waking (`Unreleased`), live output for redirected/piped commands
+  (`cmd > build.log`, `Unreleased`), over-composer prompts/sheets preserving focus (`v19.7.1`, `v19.8.1`),
+  non-blocking `Ctrl+R` history search (`v19.7.1`), `display.requestStatusDelaySeconds` (default raised from 20 s
+  to 60 s, `v19.8.5`), and `steeringTarget: aside` (`v19.8.2`). (Note: `/wrapped` was added in `v19.7.1` and
+  removed in `v19.8.4`.)
+- **Tools, browser & Linux desktop (`v19.7.0` post-`53f784a` – `Unreleased on main`):**
+  - `read` renders PDF pages without external tools and supports `?q=` jq selectors on `git://show` / `skill://`
+    (`v19.7.1`, `#23187`), keeps exact 64-bit SQLite integers (`v19.8.5`, `#23556`), and defaults local
+    charset-less HTML tabs to UTF-8 (`Unreleased`).
+  - `edit` handles `*** End Patch` in `@@:open`/custom grammar tools (`v19.7.0` post-`53f784a`), avoids trailing
+    stray blank lines before `@@:` headers (`v19.8.4`), and no longer executes quoted edit blocks (`v19.8.2`,
+    `v19.8.3`).
+  - Browser relay no longer brings Chrome/Brave to the front on tab activation (`v19.8.1`, `#23227`), tracks
+    agent-colored cursors (`tools.agentCursorStyle`, `Unreleased`, `#23503`), and rejects non-omp connections
+    (`v19.8.3`).
+  - Symlink-safe worktree restore/checkout (`v19.8.3`, `#19315`) and `git://` / `agent://` chip punctuation
+    parsing fixes (`v19.7.1`).
+  - **Note on upstream cloud services:** `stencil` (omp pass, WebSocket `deltaTunnel`, `STENCIL_CLOUD_URL`) and
+    `subq` providers were added/expanded across `v19.8.0`–`v19.8.3`, while `spotlight.experiment.enabled` stays
+    strictly opt-in (`v19.8.3`). `omp/agent/config.yml` keeps `spotlight.experiment.enabled: false`.
+
+### Package-side changes & build verification (`19.8.6.r103.gaa4def4-1`, ready to install)
+
+- **Removed deleted `python/robomp/` (`7aad50fb382`):** Removed `python/robomp/web` build, `python/robomp` wheel
+  build/install, `"python-robomp"` from `provides`/`conflicts`, and the 7 `robomp`-only `depends` (`python-fastapi`,
+  `uvicorn`, `python-httpx`, `python-pydantic`, `python-pydantic-settings`, `python-dotenv`, `python-click`).
+  Cleaned `depends=('glibc' 'opus' 'pcre2' 'python')`.
+- **Kept pure-stdlib `python-omp-rpc`:** Retained `sdk/python/omp-rpc` wheel build (`omp_rpc-0.1.0-py3-none-any.whl`,
+  73 KiB), system site-packages install, and `/usr/share/oh-my-pi/python/omp-rpc/` source+wheel staging for
+  `$OMP_PYTHON_VENV`.
+- **All 6 patches verified (`--fuzz=0`, zero offset on `aa4def4c570`):** `skip-native-embed-for-aur.patch`,
+  `external-relay-extension-for-aur.patch`, `relative-json-asset-paths.patch`, and
+  `transcription-forward-model-headers.patch` applied unchanged; regenerated `tree-sitter-no-strict-aliasing.patch`
+  (+10-line offset in `MODULE.bazel`) and `use-system-opus-pcre2.patch` (+10-line offset in `MODULE.bazel` +
+  added `"libm.so.6"` to `GLIBC_ADDON_NEEDED` in `scripts/bazel-natives.ts` for `exp2f@GLIBC_2.2.5`). Updated
+  `oh-my-pi-git/README.md`, `updpkgsums`, and `.SRCINFO`.
+- **Built & verified `oh-my-pi-git-19.8.6.r103.gaa4def4-1-x86_64.pkg.tar.zst` (161.9 MiB):** Warm-cache Bazel
+  build; `omp --version` = `omp/19.8.6`; `ldd pi_natives.linux-x64.node` confirms dynamic links to
+  `/usr/lib/libopus.so.0`, `/usr/lib/libpcre2-8.so.0`, `/usr/lib/libm.so.6` with zero missing libs;
+  `browser-relay-extension.json.zst` (320 KiB) and `omp_rpc` wheel present; `namcap PKGBUILD` 0 errors/0 warnings;
+  `namcap *.pkg.tar.zst` 0 errors (9 expected Bun `!strip`/PIE/RELRO warnings).
+
+---
+
 ## 2026-12-15 — 19.4.3.r0.g95ebe3e → 19.6.1.r137.g53f784a (+2,983 commits)
 
 Upstream window `95ebe3e..53f784a`: spans **v19.4.4**–**v19.4.6** (+719 commits), **v19.4.7**–**v19.4.8** (intermediate

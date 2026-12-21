@@ -53,6 +53,131 @@ Run from `submodules/aur-packages/` (steps 1–2) and `submodules/aur-packages/s
 
 ---
 
+## Upcoming (preview — built, pending install) — 0.2.33.r0.g4f07a6b → 0.2.36.1.r1.g69332f6 (+679 commits)
+
+Upstream window `4f07a6b18..69332f62e` (2026-12-16 – 2026-12-21): covers **v0.2.34** (2026-12-18, 193 commits,
+Control & engines `0.1.84`), **v0.2.35** (2026-12-19, 415 commits, Control & engines `0.1.85`), **v0.2.36**
+(2026-12-20, 66 commits, Control & engines/NemoChonk `0.1.87`), and **v0.2.36.1** (2026-12-21, 4 commits, engine
+`0.1.88`), plus **+1** unreleased commit on `main` (`69332f62ec`, README model names/logos update). Curated for
+this system; raw commit logs and patch touchpoints live in [`strata-status.md`](./strata-status.md).
+
+### Breaking / architecture — needs action or audit on our side
+
+- **`strata-q4-lite` retired from upstream Qwen4 launch/setup routes (`v0.2.34`, `78025eb04a`, `db4d718fd5`,
+  `198912627f`, `9ae7c155e8`):** Qwen4-35B-A3B `.strata` and GGUF tiers now run on the single unified `strata`
+  engine on AMD as well (`78025eb04a`, `968e3c67f3`); saved `strata-q4-lite` presets are migrated before launch
+  (`c00d19bc5b`, `c2d847ff7e`), and upstream `setup.py` dropped the standalone `strata-q4-lite` install path. Our
+  primary served config (`config/inference/strata.json`) already invokes `/usr/lib/strata/engine/strata`, so
+  `local-chat-strata` is unaffected; `engine/src/q4lite` remains intact in-tree (`0` upstream changes), so decide
+  whether to keep or drop `strata-q4-lite` from `PKGBUILD`.
+- **New `strata-nemochonk` engine & Mistral 5 NemoChonk family (`v0.2.34`–`v0.2.36.1`, `f424b4c7d0`, `e3ecf5e021`,
+  `5f4e672451`, `ef0557c5a9`):** Adds `engine/src/nemochonk` (the `ncx` `.strata` v1.2/v3.1 + GGUF/safetensors
+  runtime with `--serve` line protocol, Fast Partial-MTP / DMTP-5, `ncx_vision`, and AVX2/AVX-512 CPU experts).
+  Root `engine/CMakeLists.txt` (`-DSTRATA_BUILD_NEMOCHONK=ON`) is CUDA-only (`FATAL_ERROR` without
+  `STRATA_ENABLE_CUDA=ON`), while Linux AMD HIP builds use standalone `engine/src/nemochonk/hip/CMakeLists.txt`.
+  Decide whether to package `strata-nemochonk` in `PKGBUILD`.
+- **`strata_launcher.py` & `strata.json` compatibility audit (`v0.2.34`–`v0.2.36`):**
+  - `terminal/serve/server.py` retains `ConvCacheLog.EVENT`/`DROPPED`/`poll`, `Service.__init__`,
+    `Service.unload_waiting`, `_active_svc`, and `parse_config_text`, preserving `strata-launcher` hooks and the
+    `CLEAR_CACHE` flow (verify live after install).
+  - `v0.2.34` (`50379a15ec`, `test_lanecell_retired.py`) strips legacy `STRATA_ATTN_LANECELL=1` only when paired
+    with iGPU `SETUP_IGPU_SWITCH_MARKS` (`gfx1103`/`gfx1150`); discrete `gfx1100` keeps `STRATA_ATTN_LANECELL=1`
+    (`engine/include/strata/core/gfx11_extra.hpp`), matching `ENGINE_ENV_DEFAULTS` in `strata_launcher.py`.
+  - `v0.2.34` (`d2870ad8e5`) adds `serve/hip_graph_env.py`, which injects `DEBUG_HIP_GRAPH_SEGMENT_SCHEDULING=0`
+    whenever `gfx103x` is visible (avoiding rare `'AQL packet is malformed'` stalls under multi-request batching).
+    Verify on our dual-GPU host (`gfx1030` + `gfx1100`) whether `HIP_VISIBLE_DEVICES` keeps `gfx1100` isolated or
+    whether `hip_graph_env.py` triggers when `gfx1030` is visible.
+  - `v0.2.35` (`cb8e6f3aba`, `0d093964bd`) replaces CLI `--clear-set`/`set_keys` with `STRATA_SET` / `--env-set` /
+    `--unset` (CLI launcher only; `strata.json` flags `--native`, `--native-dense-gguf`, `--kv k8v4`, `--kv-grow`,
+    `--ple-io ram`, `--conversation-spill-persist`, `--expert-cache auto`, `--vram-reserve-mib`,
+    `--expert-profile-save`, `--vision`, `--spec 4`, `--suffix-draft 3`, `--lookup-chain 2`, `--cvec-*` remain
+    valid). Note `4c67fc073c` fixes `--expert-profile-save` reuse on startup.
+- **`serve` protocol & parser hardening (`v0.2.34`–`v0.2.35`):** `min_p = 0` is no longer dropped from `GEN`
+  (`c65f7f2e4e`); `prompt_cache_key` acts as a slot-routing hint rather than forcing a slot (`3a9b78bead`,
+  `ab93979eda`); `STOP` targets its `GEN` via sequence numbers and out-of-range `[0, VOCAB)` `GEN`/`predict` token
+  IDs return `ERR bad_token` (`a961da086e`); `SIGABRT` is no longer misreported as OOM (`bae172aab5`); clean
+  shutdown no longer exits `1` if `strata-vision` dies first (`bddbfcd547`); and `</think>` glued to quotes or
+  inline tool calls inside reasoning now parse cleanly (`6a134bcc2f`, `18c528b4f2`, `c6f3e20dc5`).
+
+### HIP, dual-GPU & serving notes
+
+- **Linux HIP `--kv-grow` restored on discrete RDNA3 (`v0.2.34`, `e0a0ffdf13`, `f7e02bf2d6`):** Fixes the ROCm
+  virtual-memory fault that kept `--kv-grow` blocked on HIP in `v0.2.33`; `--kv-grow` is now enabled on Linux HIP
+  for **discrete RDNA3 (`gfx1100`)** while remaining off on `gfx103x`, directly validating our `strata.json` setting.
+- **RDNA2 (`gfx1030`), RDNA3 (`gfx1100`) & mixed-GPU behavior (`v0.2.34`–`v0.2.35`):**
+  - `675a562014` keeps spilled experts page-locked on AMD main route, enables cost-aware MTP window on RDNA3, and
+    auto-streams K/V for long contexts on HIP; `5e36f6cca2` enables the cost-aware MTP window by default on RDNA2
+    too; `8a11e24ed5` / `7ba3341b79` preserve the MTP draft layer under Drafting Auto on spilling RX 6000 / RX 7000
+    cards.
+  - `43d92a2930` fixes the Linux Qwen4 RAM guard to judge only the selected AMD GPU(s) instead of every card in
+    the system; `57924568e4` / `dad5784039` report the active AMD card cleanly in Monitor and `/v1/status`.
+  - `8ab68ee681` defaults `.strata` main-route Qwen4 picture reads on AMD to CPU (`strata-vision`) without a failed
+    GPU attempt; our explicit `strata.json` `"vision"` block continues targeting `strata-vision-hip` (`gpu: true`)
+    with `strata-vision` fallback.
+- **NemoChonk (`ncx`) AMD HIP runtime (`v0.2.35`–`v0.2.36.1`):**
+  - Unified 10-arch AMD HIP stack (`5f4e672451`, `ef0557c5a9`, `64a48b60be`, `ccd9ee9547`) covering `gfx1030` and
+    `gfx1100`: per-arch RDNA2/3/3.5/4 defaults (`ccd9ee9547`, `f1dbf60555`, `c06f44cadf`), RDNA2 zero-spill
+    `sdot4`/`fdot2` trunk and grouped kernels (`199c72beb5`, `25e8ab62c1`, `7937d04768`), Wave32 INT8 WMMA &
+    bucketed WMMA prefill (`199c72beb5`, `25e8ab62c1`, `581487709f`, `fd73b8b7fa`), pinned staging ring + pool
+    prefill overlap (`f4ccdb3f66`, `1503ce9f3b`, `2fd1fd7abf`), Fast Partial-MTP (DMTP-5) with `hipGraphs`
+    (`8e70a5f43a`, `2fd1fd7abf`), and 128K–1M elastic KV + HIP pool bucket guard (`ccd9ee9547`, `f236c92c72`,
+    `cc50e5915c`).
+  - Note: `9b10945508` keeps the CPU expert pool off on HIP when pinned H2D probes `>= 20 GB/s`, and two-GPU EP-2
+    (`--peer-device`) remains stubbed on HIP / guarded to full-VRAM CUDA pairs (`91eaa175f7`, `c245ef810f`).
+- **KQP, CPU pool & determinism (`v0.2.34`–`v0.2.35`):**
+  - `65db967ea3` / `1ea9abef67` / `1a456a4fec` / `41c4e33c8c` add opt-in K-quant parallel/batch switches
+    (`STRATA_KQP_R9700`, `STRATA_KQP_STRIX`, `STRATA_KQP_SPILL`, `STRATA_KQP_PARALLEL=1`), dormant unless set
+    (`896f87424b`).
+  - `ad91cabfe7` / `e5e35d2d7c` / `07796e8878` add opt-in `STRATA_REPEATABLE` (repeatable single-chat tokens
+    regardless of starting free RAM, keeping adaptive swaps).
+  - `70cb1dd8d8` / `96d73b63bb` replace unbounded `_mm_pause` spinning in the CPU expert pool with bounded spin →
+    yield → `30 us` sleep to prevent thread starvation under host CPU contention.
+
+### Shape engines & user-facing highlights
+
+- **Mistral 5 NemoChonk-Nano-95B-A7B (`strata-nemochonk`, `v0.2.35`–`v0.2.36.1`):** Full native engine for `.strata`
+  v1.2/v3.1 (`Ultra` and `Compact`), community GGUFs (native zero-GGML K-quant/IQ/MXFP4 kernels), and safetensors,
+  with Tekken v15 tokenizer, Pixtral vision (`ncx_vision`, CPU default on 40 GB configs with override in `v0.2.36`,
+  `aacaa345c6`), Fast Partial-MTP (0.35 GiB proxy head + Hot-64 + DMTP-5, `8e70a5f43a`), 128K–1M elastic KV
+  (`22e0f4b3c7`, `f236c92c72`), and `v0.2.36.1` hotfix (`04fead52f0`) restoring `pp-pool` staging writes in
+  `fetch_prefill_readahead` on reset/stop.
+- **Qwen4-35B-A3B (`strata`, `v0.2.34`–`v0.2.35`):** Single-engine AMD unification, GSQ-RCO K-quant parallel (KQP)
+  groundwork, `verify_max_t` in `BUILD.json` (`9ea17bd063`), and clearer `strata scan` / moved-file diagnostics
+  (`ae7dbdc7c3`, `fd672a42f9`).
+- **Serve & Monitor (`v0.2.34`–`v0.2.36`):** Monitor and `/v1/status` display parked native conversations
+  (`fdf86e67b6`) and expert counts (`7a88132c57`); `v0.2.35` adds `service_tier` reporting (`1b4d778e88`) and
+  detailed `DONE` termination attribution (`dbab76d41c`).
+
+### Package-side changes & build verification (`0.2.36.1.r1.g69332f6-1`, ready to install)
+
+- **Snapshot-chain patch regeneration (`4f07a6b18..69332f62e`):**
+  - Regenerated `strata-version-commit.patch` (`engine/CMakeLists.txt` + `engine/src/program/generate.cpp` line 4104)
+    and `strata-clear-cache.patch` (`engine/src/program/generate.cpp` line 23690; spill-then-clear symbols verified
+    intact) with `--fuzz=0` and zero offsets; verified `git write-tree` equality to the chain tip
+    (`1654b39a07f23d145386d23b08c60e42eab1bd73`).
+- **Locked CMake build matrix (`gfx1030;gfx1100`):**
+  - Dropped retired **`strata-q4-lite`** (`build_strata_q4lite_hip`, install lines, and symlink) and added stale
+    symlink cleanup (`rm -f "$app/terminal/engine/strata-q4-lite"`) in `/usr/bin/strata`.
+  - Added standalone HIP **`strata-nemochonk`** (`Strata/engine/src/nemochonk/hip`, `-G Ninja -DCMAKE_BUILD_TYPE=Release
+    -DNC_HIP_ARCH="gfx1030;gfx1100" -DCMAKE_HIP_COMPILER=/opt/rocm/bin/amdclang++ -DCMAKE_SKIP_RPATH=ON`, target `ncx`
+    → `strata-nemochonk`, in-process Pixtral vision, vendored `zstd-dec`) and wired it into `/usr/bin/strata`.
+  - Retained `strata` (`flash_next`, `-DSTRATA_HIP_WAVE32_KERNELS=ON`), `strata-ling32`, `strata-inkling`,
+    `strata-hy4`, `strata-q36`, `strata-vision-hip`, `strata-vision`, `strata-gguf`, `strata-dequant`, `strata-plan`.
+  - Updated `strata-engine-git-hip/README.md`, `updpkgsums`, and `.SRCINFO`.
+- **Built & verified `strata-engine-git-hip-0.2.36.1.r1.g69332f6-1-x86_64.pkg.tar.zst` (85 MiB):**
+  - Clean `AMDGPU_TARGETS="gfx1030;gfx1100" makepkg -C --nocheck`: `strata --version` = `0.2.36.1 (69332f62e)`,
+    `strata-nemochonk --version` = `strata-nemochonk 0.1.88 (ncx runtime, NemoChonk .strata v3.1, HIP)`,
+    `strata-ling32 --version` = `0.1.88` (`strata-inkling`/`strata-hy4` retain upstream `0.1.83`).
+  - `ldd` across all 11 binaries confirms **zero `libggml`/`libllama` linkage** and zero missing libs; `strings`
+    confirms `CLEAR_CACHE: flushed` / `CLEARED %zu`; `BUILD.json` records `version: "0.1.88"`,
+    `archs: ["gfx1030", "gfx1100"]`, and both vision readers (`vision_cpu`, `vision_gpu`).
+  - `namcap PKGBUILD` is clean (0 errors, 0 warnings); package `namcap` matches accepted optional-tooling baseline
+    (16 existing + `python-mistral-common-git` from NemoChonk tooling).
+- **Post-install verification targets:** Install via `sudo pacman -U`, restart `local-chat-strata.service`, and
+  verify `strata_launcher.py` hooks, `--kv-grow`, and `SIGUSR1` `CLEAR_CACHE`.
+
+---
+
 ## 2026-12-18 — 0.2.23.r0.g4560d03 → 0.2.33.r0.g4f07a6b (2235 commits)
 
 Upstream window `4560d0379..4f07a6b18`: covers **v0.2.24** (2026-12-02, +258 commits, engines `0.1.72`),

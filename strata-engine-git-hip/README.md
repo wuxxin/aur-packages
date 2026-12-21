@@ -17,7 +17,7 @@ upstream details in [`../research/strata-status.md`](../research/strata-status.m
 ## Shipped binaries (`/usr/lib/strata/engine/`)
 
 - `strata` — main HIP engine (`flash_next` geometry with `-DSTRATA_HIP_WAVE32_KERNELS=ON`, Qwen4-35B-A3B / Qwen3.8-Flash-Next, DeepSeek, etc.)
-- `strata-q4-lite` — standalone HIP engine (`engine/src/q4lite`, `-DQ4LITE_HIP=ON`) for `.strata` v1.1 / Looped-Core Qwen4-35B-A3B
+- `strata-nemochonk` — standalone HIP engine (`engine/src/nemochonk/hip`, target `ncx`, `-DNC_HIP_ARCH=...`) for Mistral 5 NemoChonk-Nano-95B-A7B (`.strata` v1.2/v3.1, GGUF, safetensors) with in-process Pixtral vision and DMTP-5
 - `strata-ling32` — standalone HIP engine (`-DSTRATA_BUILD_LING32=ON -DLING32_HIP=ON`) for InclusionAI Ling-3.2-Air (`.strata` v1.1)
 - `strata-q36` — dedicated HIP engine for Qwen3.6-35B-A3B
 - `strata-inkling` — standalone HIP engine for Inkling-2-Mini (`.strata` v1.1) with in-process vision and 1..64 batching

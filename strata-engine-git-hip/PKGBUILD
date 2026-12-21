@@ -1,9 +1,9 @@
 # Maintainer: Wuxxin <wuxxin@gmail.com>
 
 pkgname=strata-engine-git-hip
-pkgver=0.2.33.r0.g4f07a6b
+pkgver=0.2.36.1.r1.g69332f6
 pkgrel=1
-pkgdesc="Strata inference engine for large MoE models (Qwen4-35B-A3B, DeepSeek-V4.1-Flash, Ling-3.2-Air, Qwen3.6-35B) with native HIP acceleration"
+pkgdesc="Strata inference engine for large MoE models (Qwen4-35B-A3B, NemoChonk-Nano-95B, Ling-3.2-Air, Qwen3.6-35B) with native HIP acceleration"
 arch=('x86_64')
 url="https://github.com/Niko1221/Strata"
 license=('MIT' 'Apache-2.0')
@@ -30,8 +30,8 @@ source=(
     "strata-clear-cache.patch"
 )
 sha256sums=('SKIP'
-            'f894cb2bee8ab52918905c619c8da40257b4ceb6557ea83c37c73703d7127f07'
-            '2f556d103d497d541e693708219591dab69749fb187e260bd9a486869a3c6194')
+            'd2d4d1d7d2161dbf94f4f9462636f84bfbd7bf8247504e53dc0dee2a85af36d7'
+            'ccf5931cbba2a9b3446fdad4a5ba05c39bcba3b9261b10f1c89d396042681fb3')
 
 pkgver() {
     cd "${srcdir}/Strata"
@@ -98,17 +98,15 @@ build() {
         strata strata-q36 strata-inkling strata-hy4 strata-ling32 \
         strata-gguf strata-dequant strata-plan
 
-    # --- Build standalone Strata Q4-Lite (HIP) for .strata v1.1 / Looped-Core Qwen4-35B-A3B ---
-    echo "--- Building Strata Q4-Lite (HIP) for ${_STRATA_HIP_ARCHS} ---"
-    cmake -B build_strata_q4lite_hip -S Strata/engine/src/q4lite -G Ninja \
+    # --- Build standalone Strata NemoChonk (HIP) for Mistral 5 NemoChonk-Nano-95B-A7B ---
+    echo "--- Building Strata NemoChonk (HIP) for ${_STRATA_HIP_ARCHS} ---"
+    cmake -B build_strata_nemochonk_hip -S Strata/engine/src/nemochonk/hip -G Ninja \
         -DCMAKE_BUILD_TYPE=Release \
         -DCMAKE_INSTALL_PREFIX="/usr" \
         -DCMAKE_HIP_COMPILER=/opt/rocm/bin/amdclang++ \
-        -DQ4LITE_HIP=ON \
-        -DQ4LITE_HIP_ARCH="${_STRATA_HIP_ARCHS}" \
-        -DQ4LITE_VENDORED_ZSTD=OFF \
+        -DNC_HIP_ARCH="${_STRATA_HIP_ARCHS}" \
         -DCMAKE_SKIP_RPATH=ON
-    cmake --build build_strata_q4lite_hip --target strata-q4-lite
+    cmake --build build_strata_nemochonk_hip --target ncx
 
     # --- Build Strata Vision (HIP) — own tower, no llama/mtmd/ggml ---
     echo "--- Building Strata Vision (HIP) ---"
@@ -161,8 +159,8 @@ package() {
     fi
     install -Dm755 "${_src_bin}" "${_engine}/strata-ling32"
     patchelf --remove-rpath "${_engine}/strata-ling32" 2>/dev/null || true
-    install -Dm755 "${srcdir}/build_strata_q4lite_hip/strata-q4-lite" "${_engine}/strata-q4-lite"
-    patchelf --remove-rpath "${_engine}/strata-q4-lite" 2>/dev/null || true
+    install -Dm755 "${srcdir}/build_strata_nemochonk_hip/strata-nemochonk" "${_engine}/strata-nemochonk"
+    patchelf --remove-rpath "${_engine}/strata-nemochonk" 2>/dev/null || true
     install -Dm755 "${srcdir}/build_strata_vision_hip/bin/strata-vision-hip" "${_engine}/strata-vision-hip"
     patchelf --remove-rpath "${_engine}/strata-vision-hip" 2>/dev/null || true
     install -Dm755 "${srcdir}/build_strata_vision_cpu/bin/strata-vision" "${_engine}/strata-vision"
@@ -243,7 +241,8 @@ if [ "$(cat "$app/.pkg-version" 2>/dev/null)" != "$stamp" ]; then
   done
   ln -sfn "$share/engine" "$app/engine"
   cp -f "$lib/engine/BUILD.json" "$app/terminal/engine/BUILD.json"
-  for b in strata strata-q36 strata-inkling strata-hy4 strata-ling32 strata-q4-lite strata-gguf strata-dequant strata-plan strata-vision strata-vision-hip; do
+  rm -f "$app/terminal/engine/strata-q4-lite"
+  for b in strata strata-q36 strata-inkling strata-hy4 strata-ling32 strata-nemochonk strata-gguf strata-dequant strata-plan strata-vision strata-vision-hip; do
       if [ -e "$lib/engine/$b" ]; then ln -sf "$lib/engine/$b" "$app/terminal/engine/$b"; fi
   done
   # keep an existing data folder where it is: the new layout looks for Strata-data next to app/terminal, i.e. in app/

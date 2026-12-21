@@ -1,6 +1,6 @@
 pkgbase = strata-engine-git-hip
-	pkgdesc = Strata inference engine for large MoE models (Qwen4-35B-A3B, DeepSeek-V4.1-Flash, Ling-3.2-Air, Qwen3.6-35B) with native HIP acceleration
-	pkgver = 0.2.33.r0.g4f07a6b
+	pkgdesc = Strata inference engine for large MoE models (Qwen4-35B-A3B, NemoChonk-Nano-95B, Ling-3.2-Air, Qwen3.6-35B) with native HIP acceleration
+	pkgver = 0.2.36.1.r1.g69332f6
 	pkgrel = 1
 	url = https://github.com/Niko1221/Strata
 	arch = x86_64
@@ -48,7 +48,7 @@ pkgbase = strata-engine-git-hip
 	source = strata-version-commit.patch
 	source = strata-clear-cache.patch
 	sha256sums = SKIP
-	sha256sums = f894cb2bee8ab52918905c619c8da40257b4ceb6557ea83c37c73703d7127f07
-	sha256sums = 2f556d103d497d541e693708219591dab69749fb187e260bd9a486869a3c6194
+	sha256sums = d2d4d1d7d2161dbf94f4f9462636f84bfbd7bf8247504e53dc0dee2a85af36d7
+	sha256sums = ccf5931cbba2a9b3446fdad4a5ba05c39bcba3b9261b10f1c89d396042681fb3
 
 pkgname = strata-engine-git-hip
