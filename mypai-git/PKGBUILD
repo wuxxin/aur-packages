@@ -1,0 +1,168 @@
+# Maintainer: Wuxxin <wuxxin@gmail.com>
+
+pkgname=mypai-git
+_pkgname=mypai
+pkgver=0.3.0.r668.g921aac3
+pkgrel=1
+pkgdesc="Private, local-first Personal AI Assistant control plane, sandbox-ctl engine, MCP spine, and WebUI (git)"
+arch=('any')
+url="https://github.com/wuxxin/mypai"
+license=('MIT')
+provides=('mypai' 'sandbox-ctl')
+conflicts=('mypai' 'sandbox-ctl')
+depends=(
+    'bubblewrap'
+    'gtk4'
+    'libadwaita'
+    'libnotify'
+    'python'
+    'python-asyncpg'
+    'python-dbus-fast'
+    'python-fastapi'
+    'python-gobject'
+    'python-httpx'
+    'python-httpx-sse'
+    'python-mcp'
+    'python-numpy'
+    'python-pillow'
+    'python-prometheus_client'
+    'python-pydantic'
+    'python-pydantic-settings'
+    'python-pynacl'
+    'python-starlette'
+    'python-tiktoken'
+    'python-watchfiles'
+    'python-websockets'
+    'python-yaml'
+    'uvicorn'
+)
+makedepends=(
+    'bun'
+    'git'
+    'python-build'
+    'python-installer'
+    'python-setuptools'
+    'python-wheel'
+)
+optdepends=(
+    'bun: LifeOS extensions and offline diff-renderer runtime'
+    'dagu: workflow engine and DAG scheduler'
+    'ffmpeg: audio transcoding for voice and media tools'
+    'keepassxc: sandbox secret storage (kpxc://)'
+    'llama-cpp: iGPU local-tiny, local-embedding, and local-fim inference'
+    'nodejs: optional Node.js helper scripts in bundled skills'
+    'oh-my-pi-git: local omp coding agent harness'
+    'postgresql: Principal Gateway state database'
+    'python-gguf: GGUF inspection and MTP tensor merging in local-download'
+    'python-onnxruntime: Silero VAD, sherpa-onnx STT, and kokoro-onnx TTS'
+    'python-safetensors: safetensors voice embedding loading in kokoro-ctl'
+    'python-sherpa-onnx: local sherpa-onnx speech-to-text server'
+    'python-sounddevice: local audio playback in kokoro-ctl'
+    'python-soundfile: in-process WAV/FLAC/OGG decoding for local STT/TTS'
+    'signal-cli: Signal messenger JSON-RPC and SSE daemon'
+    'strata-engine-git-hip: local MoE chat and vision inference'
+    'syncthing: confined device inbox synchronization'
+    'uv: omp Python plugin virtual environments'
+    'xberg: local document extraction CLI'
+)
+install=mypai-git.install
+source=("${_pkgname}::git+https://github.com/wuxxin/mypai.git")
+sha256sums=('SKIP')
+
+pkgver() {
+    cd "${srcdir}/${_pkgname}"
+    if git describe --long --tags --abbrev=7 >/dev/null 2>&1; then
+        git describe --long --tags --abbrev=7 | sed 's/^v//;s/\([^-]*-g\)/r\1/;s/-/./g'
+    else
+        printf "0.3.0.r%s.g%s" "$(git rev-list --count HEAD)" "$(git rev-parse --short=7 HEAD)"
+    fi
+}
+
+build() {
+    umask 022
+    cd "${srcdir}/${_pkgname}"
+
+    python -m build --wheel --no-isolation
+
+    (
+        cd web
+        bun install --frozen-lockfile
+        bun run build
+    )
+
+    (
+        cd tools/diff-renderer
+        bun install --frozen-lockfile --production
+    )
+}
+
+package() {
+    umask 022
+    cd "${srcdir}/${_pkgname}"
+
+    # Install Python package into system site-packages
+    python -m installer --destdir="${pkgdir}" --prefix=/usr dist/*.whl
+
+    # Install CLI launchers into /usr/bin, keeping user-scoped shadow wrappers in /usr/share/mypai/wrappers
+    install -dm755 "${pkgdir}/usr/bin" "${pkgdir}/usr/share/${_pkgname}/wrappers"
+    local _bin _name
+    for _bin in bin/*; do
+        [[ -f "${_bin}" ]] || continue
+        _name="$(basename "${_bin}")"
+        case "${_name}" in
+            omp|agy)
+                install -Dm755 "${_bin}" "${pkgdir}/usr/share/${_pkgname}/wrappers/${_name}"
+                ;;
+            claude|codex)
+                continue
+                ;;
+            *)
+                install -Dm755 "${_bin}" "${pkgdir}/usr/bin/${_name}"
+                ;;
+        esac
+    done
+
+    # Install sandbox-ctl v2 manifests
+    local _manifest
+    for _manifest in mypai.yml local-inference.yml signal.yml syncthing.yml; do
+        install -Dm644 "${_manifest}" "${pkgdir}/usr/share/${_pkgname}/manifests/${_manifest}"
+    done
+
+    if [[ -f .zshrc ]]; then
+        install -Dm644 .zshrc "${pkgdir}/usr/share/${_pkgname}/.zshrc"
+    fi
+
+    # Install shared configs, skills, plugins, Dagu workflows, harness defaults, and omp extensions
+    local _dir
+    for _dir in config skills plugins workflows/dagu omp/agent gemini; do
+        install -dm755 "${pkgdir}/usr/share/${_pkgname}/${_dir}"
+        cp -a --no-preserve=ownership "${_dir}/." "${pkgdir}/usr/share/${_pkgname}/${_dir}/"
+    done
+    install -dm755 "${pkgdir}/usr/share/${_pkgname}/omp-extensions"
+    cp -a --no-preserve=ownership src/omp-extensions/. "${pkgdir}/usr/share/${_pkgname}/omp-extensions/"
+
+    # Install prebuilt Svelte 5 WebUI static assets
+    install -dm755 "${pkgdir}/usr/share/${_pkgname}/web-dist"
+    cp -a --no-preserve=ownership web/dist/. "${pkgdir}/usr/share/${_pkgname}/web-dist/"
+
+    # Install offline pure-JS diff-renderer (strip unused transitive CLI bin/example scripts)
+    install -dm755 "${pkgdir}/usr/share/${_pkgname}/diff-renderer"
+    install -Dm644 tools/diff-renderer/package.json tools/diff-renderer/bun.lock tools/diff-renderer/render.ts \
+        -t "${pkgdir}/usr/share/${_pkgname}/diff-renderer"
+    cp -a --no-preserve=ownership tools/diff-renderer/node_modules "${pkgdir}/usr/share/${_pkgname}/diff-renderer/"
+    rm -rf \
+        "${pkgdir}/usr/share/${_pkgname}/diff-renderer/node_modules/.bin" \
+        "${pkgdir}/usr/share/${_pkgname}/diff-renderer/node_modules/nopt/examples" \
+        "${pkgdir}/usr/share/${_pkgname}/diff-renderer/node_modules/nopt/bin" \
+        "${pkgdir}/usr/share/${_pkgname}/diff-renderer/node_modules/hogan.js/bin"
+
+    # Strip Python bytecode caches and normalize FHS permissions
+    find "${pkgdir}/usr/share/${_pkgname}" -type d -name '__pycache__' -exec rm -rf {} +
+    find "${pkgdir}/usr/share/${_pkgname}" -type f \( -name '*.pyc' -o -name '*.pyo' \) -delete
+    chmod -R u=rwX,go=rX "${pkgdir}/usr/share/${_pkgname}"
+    find "${pkgdir}/usr/share/${_pkgname}" -type f -name '*.json' -exec chmod 644 {} +
+
+    # License and documentation
+    install -Dm644 LICENSE "${pkgdir}/usr/share/licenses/${pkgname}/LICENSE"
+    install -Dm644 README.md "${pkgdir}/usr/share/doc/${pkgname}/README.md"
+}

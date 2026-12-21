@@ -1,0 +1,30 @@
+post_install() {
+    cat <<'EOF'
+==> MyPAI (mypai-git) installed to /usr/bin, Python site-packages, and /usr/share/mypai.
+==>
+==> First-time user setup (run as your regular user, NOT root):
+==>   sandbox-ctl install mypai --new-config-from /usr/share/mypai/manifests
+==>   sandbox-ctl install local-inference --new-config-from /usr/share/mypai/manifests
+==>   sandbox-ctl install signal --new-config-from /usr/share/mypai/manifests
+==>   sandbox-ctl install syncthing --new-config-from /usr/share/mypai/manifests
+==>
+==> Notes:
+==>   - User shadow wrappers (omp, agy, claude, codex) live in /usr/share/mypai/wrappers
+==>     and are installed into ~/.local/bin by `sandbox-ctl install mypai`.
+==>   - Ensure ~/.local/bin precedes /usr/bin in your user PATH if you want the shadow wrappers.
+==>   - Enable and start user services after setup:
+==>       systemctl --user enable --now mypai.timer local-inference.target
+EOF
+}
+
+post_upgrade() {
+    cat <<'EOF'
+==> MyPAI (mypai-git) upgraded.
+==>
+==> Refresh your user manifests, configs, skills, workflows, and systemd units as your regular user:
+==>   sandbox-ctl install mypai
+==>   sandbox-ctl install local-inference
+==>   systemctl --user daemon-reload
+==>   systemctl --user restart mypai-io.target mypai-core.target mypai-workflows.target local-inference.target
+EOF
+}

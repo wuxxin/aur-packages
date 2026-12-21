@@ -53,6 +53,9 @@ Can be **broken or bitrotten at anytime**.
 
 ### currently used private forks or custom packages
 
+- [mypai-git](mypai-git) - Private, local-first Personal AI Assistant control plane, `sandbox-ctl` engine, MCP spine, and WebUI
+    - Architecture-independent (`arch=('any')`) VCS package installing Python package into system site-packages, CLI launchers to `/usr/bin` (keeping `omp`/`agy` shadow wrappers user-scoped in `/usr/share/mypai/wrappers`), manifests, configs, skills, plugins, Dagu workflows, prebuilt Svelte 5 WebUI (`web-dist`), and offline pure-JS `diff-renderer` under `/usr/share/mypai/`.
+
 - [oh-my-pi-git](oh-my-pi-git) - AI coding agent for the terminal
     - Built from git latest tag with dynamically evaluated versioning and system libraries (opus, pcre2).
 

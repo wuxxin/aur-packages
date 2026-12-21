@@ -1,0 +1,8 @@
+*.tar*
+*.pkg.tar*
+src/
+pkg/
+.BUILDINFO
+.PKGINFO
+.MTREE
+/mypai
