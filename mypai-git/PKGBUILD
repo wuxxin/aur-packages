@@ -2,7 +2,7 @@
 
 pkgname=mypai-git
 _pkgname=mypai
-pkgver=0.3.0.r668.g921aac3
+pkgver=0.4.0.r0.g221ef19
 pkgrel=1
 pkgdesc="Private, local-first Personal AI Assistant control plane, sandbox-ctl engine, MCP spine, and WebUI (git)"
 arch=('any')
@@ -74,7 +74,7 @@ pkgver() {
     if git describe --long --tags --abbrev=7 >/dev/null 2>&1; then
         git describe --long --tags --abbrev=7 | sed 's/^v//;s/\([^-]*-g\)/r\1/;s/-/./g'
     else
-        printf "0.3.0.r%s.g%s" "$(git rev-list --count HEAD)" "$(git rev-parse --short=7 HEAD)"
+        printf "0.4.0.r%s.g%s" "$(git rev-list --count HEAD)" "$(git rev-parse --short=7 HEAD)"
     fi
 }
 
